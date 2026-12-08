@@ -1,11 +1,5 @@
 import React, { useEffect } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
-import {
-  APPLE_BACKDROP_EASE,
-  APPLE_REDUCED_CROSSFADE,
-  APPLE_SPRING_SHEET,
-  useIsMobileViewport,
-} from '../motion/appleMotion';
+import { useIsMobileViewport } from '../motion/appleMotion';
 
 export interface SlideOverSheetProps {
   open: boolean;
@@ -18,9 +12,6 @@ export interface SlideOverSheetProps {
   children: React.ReactNode;
 }
 
-const DISMISS_DISTANCE_PX = 100;
-const DISMISS_VELOCITY_PX = 500;
-
 export function SlideOverSheet({
   open,
   onClose,
@@ -31,7 +22,6 @@ export function SlideOverSheet({
   children,
 }: SlideOverSheetProps) {
   const isMobile = useIsMobileViewport(640);
-  const prefersReducedMotion = useReducedMotion();
 
   // iOS presentation: action pop-outs rise as bottom sheets on mobile; nav drawer slides from left edge.
   const isBottomSheet = isMobile && side === 'right';
@@ -52,47 +42,7 @@ export function SlideOverSheet({
     };
   }, [open, onClose]);
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (isBottomSheet) {
-      if (info.offset.y > DISMISS_DISTANCE_PX || info.velocity.y > DISMISS_VELOCITY_PX) {
-        onClose();
-      }
-    } else if (side === 'right') {
-      if (info.offset.x > DISMISS_DISTANCE_PX || info.velocity.x > DISMISS_VELOCITY_PX) {
-        onClose();
-      }
-    } else {
-      if (info.offset.x < -DISMISS_DISTANCE_PX || info.velocity.x < -DISMISS_VELOCITY_PX) {
-        onClose();
-      }
-    }
-  };
-
-  const sheetVariants = prefersReducedMotion
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        exit: { opacity: 0 },
-      }
-    : isBottomSheet
-      ? {
-          initial: { y: '100%' },
-          animate: { y: 0 },
-          exit: { y: '100%' },
-        }
-      : side === 'right'
-        ? {
-            initial: { x: '100%' },
-            animate: { x: 0 },
-            exit: { x: '100%' },
-          }
-        : {
-            initial: { x: '-100%' },
-            animate: { x: 0 },
-            exit: { x: '-100%' },
-          };
-
-  const sheetTransition = prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_SHEET;
+  if (!open) return null;
 
   const containerAlignment = isBottomSheet
     ? 'items-end justify-center'
@@ -101,59 +51,40 @@ export function SlideOverSheet({
       : 'items-stretch justify-start';
 
   const panelClasses = isBottomSheet
-    ? 'w-full max-h-[92dvh] rounded-t-[24px] border-t border-x border-white/[0.15] glass-sheet'
+    ? 'w-full max-h-[92dvh] rounded-t-[24px] border-t border-x border-white/[0.15] glass-sheet animate-sheet-in-bottom'
     : side === 'right'
-      ? `w-full ${maxWidthClass} h-full border-l border-white/[0.14] glass-sheet`
-      : `w-64 max-w-[82vw] h-full border-r border-white/[0.14] glass-sheet`;
+      ? `w-full ${maxWidthClass} h-full border-l border-white/[0.14] glass-sheet animate-sheet-in-right`
+      : `w-64 max-w-[82vw] h-full border-r border-white/[0.14] glass-sheet animate-sheet-in-left`;
 
   return (
-    <AnimatePresence>
-      {open && (
-        <div
-          className={`fixed inset-0 ${zIndexClass} flex ${containerAlignment}`}
-          role="dialog"
-          aria-modal="true"
-          aria-label={ariaLabel}
-        >
-          {/* Dimmed Scrim (pure alpha fade on GPU, no full-viewport backdrop-blur stall) */}
-          <motion.div
-            key="sheet-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_BACKDROP_EASE}
-            onClick={onClose}
-            className="fixed inset-0 bg-black/65"
-          />
+    <div
+      className={`fixed inset-0 ${zIndexClass} flex ${containerAlignment}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel}
+    >
+      {/* Dimmed Scrim */}
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-black/65 animate-backdrop-in"
+      />
 
-          {/* Hardware-Accelerated Slide-In Sheet Surface */}
-          <motion.div
-            key="sheet-panel"
-            initial={sheetVariants.initial}
-            animate={sheetVariants.animate}
-            exit={sheetVariants.exit}
-            transition={
-              prefersReducedMotion
-                ? APPLE_REDUCED_CROSSFADE
-                : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-            }
-            style={{ willChange: 'transform' }}
-            className={`relative z-10 flex flex-col overflow-hidden ${panelClasses}`}
+      {/* Hardware-Accelerated Slide-In Sheet Surface */}
+      <div
+        className={`relative z-10 flex flex-col overflow-hidden ${panelClasses}`}
+      >
+        {/* Native iOS Grabber Indicator on Mobile Bottom Sheets */}
+        {isBottomSheet && (
+          <div
+            className="pt-2.5 pb-1 flex justify-center shrink-0"
+            aria-hidden="true"
           >
-            {/* Native iOS Grabber Indicator on Mobile Bottom Sheets */}
-            {isBottomSheet && (
-              <div
-                className="pt-2.5 pb-1 flex justify-center shrink-0 cursor-grab active:cursor-grabbing"
-                aria-hidden="true"
-              >
-                <div className="w-10 h-1 rounded-full bg-white/25" />
-              </div>
-            )}
+            <div className="w-10 h-1 rounded-full bg-white/25" />
+          </div>
+        )}
 
-            {children}
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+        {children}
+      </div>
+    </div>
   );
 }

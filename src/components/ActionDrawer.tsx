@@ -328,48 +328,32 @@ export function ActionDrawer() {
         </button>
       </div>
 
-      {/* iOS Segmented Tab Switcher (slides smoothly out during simulation push) */}
-      <AnimatePresence initial={false}>
-        {!activeSimulation && (
-          <motion.div
-            key="drawer-tab-bar"
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={tabTransition}
-            className="px-6 pt-4 shrink-0"
-          >
-            <LayoutGroup id="action-drawer-tabs">
-              <div className="grid grid-cols-3 gap-1 p-1 glass-control relative">
-                {(['send', 'swap', 'receive'] as ActionDrawerTab[]).map((tab) => {
-                  const isActive = actionDrawer.tab === tab;
-                  const Icon = tab === 'send' ? ArrowUpRight : tab === 'swap' ? ArrowDownUp : Download;
-                  return (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => switchTab(tab)}
-                      className={`relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap focus-ring ${
-                        isActive ? 'text-[#F7F8FA]' : 'text-[#8E929B] hover:text-[#F7F8FA]'
-                      }`}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="actionDrawerTabThumb"
-                          transition={tabTransition}
-                          className="absolute inset-0 rounded-lg glass-thumb"
-                        />
-                      )}
-                      <Icon className="w-3.5 h-3.5 relative z-10" />
-                      <span className="capitalize relative z-10">{tab}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Segmented Tab Switcher (pure CSS active state — zero Framer Motion layoutId/AnimatePresence deadlock) */}
+      {!activeSimulation && (
+        <div className="px-6 pt-4 shrink-0">
+          <div className="grid grid-cols-3 gap-1 p-1 glass-control relative">
+            {(['send', 'swap', 'receive'] as ActionDrawerTab[]).map((tab) => {
+              const isActive = actionDrawer.tab === tab;
+              const Icon = tab === 'send' ? ArrowUpRight : tab === 'swap' ? ArrowDownUp : Download;
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => switchTab(tab)}
+                  className={`relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap focus-ring ${
+                    isActive
+                      ? 'text-[#F7F8FA] glass-thumb'
+                      : 'text-[#8E929B] hover:text-[#F7F8FA]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 relative z-10" />
+                  <span className="capitalize relative z-10">{tab}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Drawer Body with iOS UINavigationController Push / Pop Parallax */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-5 relative">
