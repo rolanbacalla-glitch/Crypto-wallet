@@ -115,7 +115,7 @@ export function SlideOverSheet({
           aria-modal="true"
           aria-label={ariaLabel}
         >
-          {/* Dimmed Scrim with iOS Deceleration Curve */}
+          {/* Dimmed Scrim (pure alpha fade on GPU, no full-viewport backdrop-blur stall) */}
           <motion.div
             key="sheet-backdrop"
             initial={{ opacity: 0 }}
@@ -123,33 +123,20 @@ export function SlideOverSheet({
             exit={{ opacity: 0 }}
             transition={prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_BACKDROP_EASE}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-[6px]"
+            className="fixed inset-0 bg-black/65"
           />
 
-          {/* Spring Slide-In Liquid Glass Surface with Velocity-Aware Gesture Dismiss */}
+          {/* Hardware-Accelerated Slide-In Sheet Surface */}
           <motion.div
             key="sheet-panel"
             initial={sheetVariants.initial}
             animate={sheetVariants.animate}
             exit={sheetVariants.exit}
-            transition={sheetTransition}
-            drag={prefersReducedMotion ? false : isBottomSheet ? 'y' : 'x'}
-            dragConstraints={
-              isBottomSheet
-                ? { top: 0, bottom: 0 }
-                : side === 'right'
-                  ? { left: 0, right: 0 }
-                  : { left: 0, right: 0 }
+            transition={
+              prefersReducedMotion
+                ? APPLE_REDUCED_CROSSFADE
+                : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
             }
-            dragElastic={
-              isBottomSheet
-                ? { top: 0.04, bottom: 0.35 }
-                : side === 'right'
-                  ? { left: 0.03, right: 0.25 }
-                  : { left: 0.25, right: 0.03 }
-            }
-            dragMomentum={false}
-            onDragEnd={handleDragEnd}
             style={{ willChange: 'transform' }}
             className={`relative z-10 flex flex-col overflow-hidden ${panelClasses}`}
           >

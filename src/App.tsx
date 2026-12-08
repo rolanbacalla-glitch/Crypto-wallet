@@ -295,33 +295,22 @@ function WalletShell() {
         settings.reduceTransparency ? 'reduce-transparency' : ''
       }`}
     >
-      {/* Subtle Atmospheric Ambient Light Layer for Authentic Liquid Glass Refraction */}
+      {/* Lightweight CSS Radial Gradient Ambient Glow (zero GPU blur cost) */}
       {!settings.reduceTransparency && (
-        <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
-          <div
-            className={`absolute -top-48 left-[18%] w-[620px] h-[480px] rounded-full blur-[150px] transition-colors duration-700 ${
-              mode === 'sentinel' ? 'bg-[#19C8FF]/[0.075]' : 'bg-[#2DF5C6]/[0.065]'
-            }`}
-          />
-          <div className="absolute top-[38%] right-[-8%] w-[520px] h-[460px] rounded-full bg-[#7C5CFF]/[0.06] blur-[150px]" />
-          <div className="absolute -bottom-48 left-[36%] w-[540px] h-[420px] rounded-full bg-[#19C8FF]/[0.045] blur-[140px]" />
-        </div>
+        <div
+          className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+          aria-hidden="true"
+          style={{
+            background:
+              mode === 'sentinel'
+                ? 'radial-gradient(620px 480px at 28% 0%, rgba(25,200,255,0.08), transparent 70%), radial-gradient(520px 460px at 95% 45%, rgba(124,92,255,0.06), transparent 70%), radial-gradient(540px 420px at 45% 100%, rgba(25,200,255,0.05), transparent 70%)'
+                : 'radial-gradient(620px 480px at 28% 0%, rgba(45,245,198,0.07), transparent 70%), radial-gradient(520px 460px at 95% 45%, rgba(124,92,255,0.06), transparent 70%), radial-gradient(540px 420px at 45% 100%, rgba(25,200,255,0.045), transparent 70%)',
+          }}
+        />
       )}
 
-      {/* iOS Spatial Depth Pushback on Background Shell When a Pop-Out Sheet Opens */}
-      <motion.div
-        animate={
-          prefersReducedMotion
-            ? { opacity: anyPopoutOpen ? 0.92 : 1 }
-            : {
-                scale: anyPopoutOpen ? 0.988 : 1,
-                opacity: anyPopoutOpen ? 0.88 : 1,
-              }
-        }
-        transition={prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_SHEET}
-        style={{ transformOrigin: 'center top' }}
-        className="relative z-10 min-h-screen flex"
-      >
+      {/* Main App Shell (kept static so pop-out sheets animate on their own compositor layer without full-page reflow) */}
+      <div className="relative z-10 min-h-screen flex">
         {/* Desktop Sidebar — Pitch-Black Navigation Rail */}
         <aside className="hidden lg:flex w-64 shrink-0 border-r border-white/[0.07] bg-[#000000]/95 backdrop-blur-xl sticky top-0 h-screen flex-col">
           {renderSidebarContent('desktop')}
@@ -386,7 +375,7 @@ function WalletShell() {
             </motion.div>
           </main>
         </div>
-      </motion.div>
+      </div>
 
       {/* Mobile Navigation Slide-In Sheet (Apple HIG Spring + Swipe-Left Dismiss) */}
       <SlideOverSheet

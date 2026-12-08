@@ -199,7 +199,10 @@ export function ActionDrawer() {
     return base;
   }, [receiveNetwork, requestAmount, requestSymbol, settings.walletAddress]);
 
-  const qrMatrix = useMemo(() => generateQrMatrix(paymentUri), [paymentUri]);
+  const qrMatrix = useMemo(
+    () => (actionDrawer.open && actionDrawer.tab === 'receive' ? generateQrMatrix(paymentUri) : []),
+    [actionDrawer.open, actionDrawer.tab, paymentUri]
+  );
 
   const handleSimulateSend = (e: React.FormEvent) => {
     e.preventDefault();
