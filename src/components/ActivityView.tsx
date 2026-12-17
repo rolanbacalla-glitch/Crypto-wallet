@@ -86,14 +86,14 @@ export function ActivityView() {
         />
 
         <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-[#5C606A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search counterparty or hash…"
             aria-label="Search transaction history"
-            className="w-full h-10 pl-9 pr-3 glass-control text-sm text-[#F7F8FA] placeholder:text-[#5C606A] focus:border-[#2DF5C6]/50 focus:outline-none"
+            className="w-full h-10 pl-9 pr-3 glass-control text-sm ink-primary placeholder:ink-muted focus:border-emerald-600/60 dark:focus:border-[#2DF5C6]/50 focus:outline-none"
           />
         </div>
       </div>
@@ -108,8 +108,8 @@ export function ActivityView() {
         >
             {filtered.length === 0 ? (
               <div className="px-6 py-16 text-center space-y-3">
-                <p className="text-sm font-medium text-[#F7F8FA]">No transactions match this filter</p>
-                <p className="text-xs text-[#8E929B]">
+                <p className="text-sm font-medium ink-primary">No transactions match this filter</p>
+                <p className="text-xs ink-secondary">
                   Execute a Send, Swap, or threat simulation to populate live ledger records here.
                 </p>
                 <button
@@ -118,13 +118,13 @@ export function ActivityView() {
                     handleFilterChange('all');
                     setQuery('');
                   }}
-                  className="px-4 py-2 rounded-lg text-xs font-medium glass-btn text-[#F7F8FA]"
+                  className="px-4 py-2 rounded-lg text-xs font-medium glass-btn"
                 >
                   Show all activity
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-white/[0.06]">
+              <div className="divide-y divide-hairline">
                 {filtered.map((tx) => {
                   const isBlocked = tx.status === 'blocked';
                   return (
@@ -132,18 +132,18 @@ export function ActivityView() {
                       key={tx.id}
                       type="button"
                       onClick={() => openTransactionDetail(tx)}
-                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.025] transition-colors focus-ring group"
+                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left row-hover transition-colors focus-ring group"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div
                           className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
                             isBlocked
-                              ? 'bg-[#FF5B5B]/[0.12] border-[#FF5B5B]/30 text-[#FF5B5B]'
+                              ? 'bg-red-500/10 dark:bg-[#FF5B5B]/[0.12] border-red-500/30 dark:border-[#FF5B5B]/30 text-red-600 dark:text-[#FF5B5B]'
                               : tx.type === 'receive'
-                                ? 'bg-[#2DF5C6]/[0.12] border-[#2DF5C6]/30 text-[#2DF5C6]'
+                                ? 'bg-emerald-500/10 dark:bg-[#2DF5C6]/[0.12] border-emerald-500/30 dark:border-[#2DF5C6]/30 text-emerald-600 dark:text-[#2DF5C6]'
                                 : tx.type === 'revoke'
-                                  ? 'bg-[#19C8FF]/[0.12] border-[#19C8FF]/30 text-[#19C8FF]'
-                                  : 'bg-[#0B0C0E] border-white/[0.08] text-[#D2D5DC]'
+                                  ? 'bg-sky-500/10 dark:bg-[#19C8FF]/[0.12] border-sky-500/30 dark:border-[#19C8FF]/30 text-sky-600 dark:text-[#19C8FF]'
+                                  : 'bg-input-well ink-strong'
                           }`}
                         >
                           {isBlocked ? (
@@ -159,8 +159,8 @@ export function ActivityView() {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-[#F7F8FA] truncate">{tx.title}</p>
-                          <p className="text-xs text-[#8E929B] truncate mt-0.5">
+                          <p className="text-sm font-medium ink-primary truncate">{tx.title}</p>
+                          <p className="text-xs ink-secondary truncate mt-0.5">
                             {isBlocked ? 'Intercepted & Blocked' : 'Confirmed'} ·{' '}
                             {NETWORKS[tx.network].shortName} · {tx.counterparty} ·{' '}
                             {formatRelativeTime(tx.timestamp)}
@@ -176,10 +176,10 @@ export function ActivityView() {
                                 key={idx}
                                 className={`text-xs font-medium ${
                                   isBlocked
-                                    ? 'text-[#FF5B5B] line-through'
+                                    ? 'text-red-600 dark:text-[#FF5B5B] line-through'
                                     : diff.direction === 'in'
-                                      ? 'text-[#2DF5C6]'
-                                      : 'text-[#F7F8FA]'
+                                      ? 'text-emerald-600 dark:text-[#2DF5C6]'
+                                      : 'ink-primary'
                                 }`}
                               >
                                 {diff.direction === 'in' ? '+' : '-'}
@@ -187,10 +187,10 @@ export function ActivityView() {
                               </p>
                             ))
                           ) : (
-                            <p className="text-xs text-[#19C8FF]">Allowance = 0</p>
+                            <p className="text-xs text-sky-600 dark:text-[#19C8FF]">Allowance = 0</p>
                           )}
                         </div>
-                        <ChevronRight className="w-4 h-4 text-[#5C606A] group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                        <ChevronRight className="w-4 h-4 ink-muted group-hover:ink-primary group-hover:translate-x-0.5 transition-all" />
                       </div>
                     </button>
                   );

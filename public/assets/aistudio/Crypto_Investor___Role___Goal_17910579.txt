@@ -1,0 +1,69 @@
+# Role & Goal
+Act as a senior full-stack product engineer, UI/UX designer, and quantitative crypto research architect. Build a complete, responsive, interactive web application called **"Crypto Investor Hub"** designed to run exclusively as a personal authenticated section inside **wallet.rolanbacalla.online**.
+
+The app unifies two workflows in one workspace:
+1. **Portfolio & Allocation Tracking** (your target buckets, holdings, and dry-powder buffer)
+2. **Audited Crypto Investor Research** (role-filtered daily briefs, written theses, invalidation triggers, and a 20-point anti-bias decision audit log)
+
+---
+
+# 1. Visual Design & Aesthetic
+- **Theme:** Clean, high-contrast modern dark/light-toggleable fintech aesthetic with crisp typography (`Inter` / system UI sans-serif and `font-variant-numeric: tabular-nums` for prices, allocations, and audit scores).
+- **Color Palette (Semantic Tokens):**
+  - Core Store of Value (BTC): Indigo / Slate Blue (`#3B82F6`)
+  - Smart Contracts & Tokenomics 2.0 (ETH / SOL): Emerald (`#10B981`)
+  - Stablecoin Reserve / Dry Powder (USDC): Amber (`#F59E0B`)
+  - Asymmetric Bets / RWA & AI x Crypto (LINK / OTHER): Violet (`#8B5CF6`)
+  - Risk / Bear-Case Alerts: Rose (`#EF4444`)
+- **Responsive Layout:** Sidebar navigation on desktop; bottom tab bar on mobile (`375×812` baseline) with generous `>= 44×44px` tap targets.
+
+---
+
+# 2. Authentication & Data Boundary
+- Include a clean **Google Account Profile Header** (mocked/ready to wire to Firebase Auth or Google Identity Services) scoped to `wallet.rolanbacalla.online`, showing the signed-in user state, a "Last Updated" timestamp, and a **"Sync / Add Daily Brief"** action.
+- Keep all wallet and portfolio views strictly **read-only / research-only**—no live transaction signing, private keys, or automated trade execution.
+- Persist edits, briefs, portfolio weights, and audit logs in `localStorage`, with one-click **Export JSON / Markdown** for backing up to Google Drive or GitHub.
+
+---
+
+# 3. Four Core Sections (Tabs / Views)
+
+### Tab 1: Portfolio & Thesis Board (£10,000 Baseline Blueprint)
+- Interactive allocation tracker pre-seeded with the **Starter Crypto Portfolio Blueprint (£10,000 Target Capital)**:
+  - **Core Store of Value — £5,000 (50%):** BTC (Bitcoin — Cold Storage): £5,000
+  - **Smart Contracts & Tokenomics 2.0 — £2,500 (25%):** ETH (Ethereum): £1,500 | SOL (Solana / L1 Ecosystem): £1,000
+  - **Stablecoin Reserve (Hedge / Dry Powder) — £2,000 (20%):** USDC (Liquid Reserve): £2,000
+  - **Asymmetric Bets (RWA / AI x Crypto) — £500 (5%):** LINK (Chainlink / Oracle Infra): £300 | OTHER (High-Conviction RWA / AI): £200
+- Interactive donut/bar visualization that updates live when pound (`£`) values change.
+- Editable **Investment Thesis**, **Target Horizon**, and **Invalidation Trigger** ("What proves this thesis wrong?") for every holding.
+
+### Tab 2: Daily Briefs Feed (Role-Generated Insights)
+- Displays dated market intelligence briefs written *through the Crypto Investor role's lens*—not generic headlines.
+- Seed with a realistic initial **December 17, 2026** brief covering:
+  1. *Macro & Liquidity* (Fed tightening, yields, US spot BTC/ETH ETF flows, AI/equity correlation)
+  2. *On-Chain & DeFi Health* (leverage/OI, lending solvency, real protocol revenue)
+  3. *Stablecoins & RWA* (circulating supply stickiness, dry powder, regulatory milestones)
+  4. *Security & Custody* (exchange custody hygiene, smart-contract/key security, post-quantum readiness)
+- Required **"Bear Case / Bias Check"** callout highlighting cognitive traps (anchoring, recency bias, FOMO, loss aversion) and thesis invalidation conditions.
+- Include an **"Add / Paste Daily Brief"** modal to ingest outputs from your scheduled 8:00 AM brief or Ubuntu + Ollama pipeline (`daily_brief.py`).
+
+### Tab 3: Audit & Bias Log (20-Point Decision Journal)
+- Structured **20-Point Process Quality Audit Rubric**:
+  1. Thesis Clarity (0–5 pts)
+  2. Data & Source Verification (0–5 pts)
+  3. Risk/Reward & Position Sizing (0–5 pts)
+  4. Cognitive Bias Check & Bear Case (0–5 pts)
+- Form to log calls (Date, Asset/Action, Hypothesis, Invalidation Condition, Bias Checklist, Rubric Score, Human-in-the-Loop Sign-Off toggle).
+- Filterable audit table showing historical entries, score badges, and status (`Active`, `Invalidated`, `Reviewed`).
+
+### Tab 4: Watchlist, Signals & Role Mandate
+- Checklist of daily signals to monitor (Spot BTC ETF flows, FOMC trajectory, stablecoin supply change, perpetual funding rates, exchange security notices).
+- Editable threshold alerts (e.g., *"Flag if stablecoin reserve drops below 15%"*).
+- **Role Mandate Drawer:** Displays and lets you edit `role_prompt.txt` directly, with a one-click copy button for your Ubuntu/Ollama script.
+
+---
+
+# 4. Technical & UX Requirements
+- Build in React (or clean modular HTML/CSS/JS) with zero broken external image dependencies.
+- Keep all interactive state in `localStorage` with **Reset to Baseline** and **Export Backup (.json / .md)** controls.
+- Ensure keyboard accessibility, clear focus rings, WCAG AA contrast, and smooth desktop/tablet/mobile responsiveness.

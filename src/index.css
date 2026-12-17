@@ -3,26 +3,115 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light Theme Tokens (Crisp Fintech Daylight) */
   :root {
+    --bg-canvas: #F4F5F7;
+    --bg-rail: rgba(255, 255, 255, 0.96);
+    --bg-shell: rgba(244, 245, 247, 0.86);
+    --bg-surface-top: rgba(255, 255, 255, 0.96);
+    --bg-surface-bottom: rgba(250, 251, 253, 0.94);
+    --bg-surface-solid: #FFFFFF;
+    --bg-chrome-top: rgba(255, 255, 255, 0.92);
+    --bg-chrome-bottom: rgba(248, 249, 251, 0.90);
+    --bg-chrome-solid: #FFFFFF;
+    --bg-sheet-top: #FFFFFF;
+    --bg-sheet-bottom: #F8F9FB;
+    --bg-sheet-solid: #FFFFFF;
+    --bg-recessed: #F1F3F6;
+    --bg-recessed-solid: #EEF1F5;
+    --bg-control: #EAECEF;
+    --bg-input: #FFFFFF;
+    --bg-thumb-top: #FFFFFF;
+    --bg-thumb-bottom: #F7F8FA;
+    --bg-btn-top: #FFFFFF;
+    --bg-btn-bottom: #F3F4F6;
+    --bg-btn-hover-top: #F9FAFB;
+    --bg-btn-hover-bottom: #E8EAEE;
+    --bg-row-hover: rgba(15, 23, 42, 0.035);
+    --bg-bar-track: rgba(15, 23, 42, 0.08);
+    --border-hairline: rgba(15, 23, 42, 0.085);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --specular-edge: rgba(255, 255, 255, 0.9);
+    --shadow-panel: 0 8px 24px -14px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-panel-hover: 0 14px 32px -14px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-sheet: 0 24px 60px -12px rgba(15, 23, 42, 0.22);
+    --shadow-thumb: 0 2px 8px rgba(15, 23, 42, 0.10);
+    --shadow-recessed: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+    --text-primary: #0F172A;
+    --text-strong: #1E293B;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --cta-primary-bg: #0F172A;
+    --cta-primary-hover: #1E293B;
+    --cta-primary-ink: #FFFFFF;
+    --cta-primary-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.35);
+    --accent-guardian: #059669;
+    --accent-sentinel: #0284C7;
+    --accent-iris: #6D28D9;
+    --status-safe: #059669;
+    --status-warn: #D97706;
+    --status-danger: #DC2626;
+    --scrollbar-track: #F4F5F7;
+    --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+    --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
+    color-scheme: light;
+  }
+
+  /* Dark Theme Tokens (Pitch-Black & Matte Graphite) */
+  .dark {
     --bg-canvas: #050507;
-    --bg-sidebar: #000000;
-    --bg-surface: rgba(22, 23, 27, 0.86);
-    --bg-elevated: rgba(31, 33, 39, 0.88);
+    --bg-rail: rgba(0, 0, 0, 0.95);
+    --bg-shell: rgba(12, 13, 16, 0.72);
+    --bg-surface-top: rgba(26, 28, 32, 0.94);
+    --bg-surface-bottom: rgba(20, 21, 25, 0.92);
+    --bg-surface-solid: #16171B;
+    --bg-chrome-top: rgba(8, 9, 11, 0.94);
+    --bg-chrome-bottom: rgba(4, 4, 6, 0.92);
+    --bg-chrome-solid: #050507;
+    --bg-sheet-top: rgba(24, 26, 30, 0.97);
+    --bg-sheet-bottom: rgba(15, 16, 19, 0.98);
+    --bg-sheet-solid: #141518;
+    --bg-recessed: rgba(10, 11, 13, 0.74);
+    --bg-recessed-solid: #0B0C0E;
+    --bg-control: rgba(9, 10, 12, 0.90);
+    --bg-input: #0B0C0E;
+    --bg-thumb-top: rgba(48, 51, 59, 0.92);
+    --bg-thumb-bottom: rgba(32, 34, 40, 0.94);
+    --bg-btn-top: rgba(38, 40, 47, 0.84);
+    --bg-btn-bottom: rgba(26, 28, 33, 0.84);
+    --bg-btn-hover-top: rgba(50, 53, 62, 0.90);
+    --bg-btn-hover-bottom: rgba(34, 36, 43, 0.90);
+    --bg-row-hover: rgba(255, 255, 255, 0.028);
+    --bg-bar-track: rgba(255, 255, 255, 0.075);
     --border-hairline: rgba(255, 255, 255, 0.075);
     --border-strong: rgba(255, 255, 255, 0.15);
+    --specular-edge: rgba(255, 255, 255, 0.09);
+    --shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 28px -14px rgba(0, 0, 0, 0.72);
+    --shadow-panel-hover: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 40px -12px rgba(0, 0, 0, 0.85);
+    --shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.13), 0 24px 64px rgba(0, 0, 0, 0.88);
+    --shadow-thumb: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 10px rgba(0, 0, 0, 0.42);
+    --shadow-recessed: inset 0 1px 2px rgba(0, 0, 0, 0.45);
     --text-primary: #F7F8FA;
+    --text-strong: #D2D5DC;
     --text-secondary: #8E929B;
     --text-muted: #5C606A;
+    --cta-primary-bg: #FFFFFF;
+    --cta-primary-hover: #ECEEF2;
+    --cta-primary-ink: #090A0D;
+    --cta-primary-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 24px -10px rgba(255, 255, 255, 0.28);
     --accent-guardian: #2DF5C6;
     --accent-sentinel: #19C8FF;
-    --accent-iris: #7C5CFF;
+    --accent-iris: #9A7FFF;
     --status-safe: #2DF5C6;
     --status-warn: #FFB547;
     --status-danger: #FF5B5B;
+    --scrollbar-track: #050507;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
+    color-scheme: dark;
   }
 
   html {
-    color-scheme: dark;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
   }
@@ -43,26 +132,11 @@
 }
 
 @layer components {
-  /*
-   * Pitch-Black & Matte Graphite + Apple Liquid Glass System
-   * Inspired by high-contrast crypto fintech dark UI:
-   * - Pure black navigation rail (#000000 / #050507)
-   * - Neutral matte graphite surfaces (#16171B -> #1F2127) with subtle specular edge
-   * - Electric Mint (#2DF5C6) + Electric Cyan (#19C8FF) + crisp Pure White CTAs
-   */
-
-  /* Regular Glass Surface: primary cards, portfolio hero, tables, settings blocks */
   .surface-panel,
   .glass-panel {
-    background: linear-gradient(
-      180deg,
-      rgba(26, 28, 32, 0.94) 0%,
-      rgba(20, 21, 25, 0.92) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.075);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      0 12px 28px -14px rgba(0, 0, 0, 0.72);
+    background: linear-gradient(180deg, var(--bg-surface-top) 0%, var(--bg-surface-bottom) 100%);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-panel);
     @apply rounded-2xl;
   }
 
@@ -74,123 +148,94 @@
   }
 
   .glass-panel-interactive:hover {
-    border-color: rgba(255, 255, 255, 0.15);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.14),
-      0 18px 40px -12px rgba(0, 0, 0, 0.85);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-panel-hover);
   }
 
-  /* Navigation Chrome Glass: pitch-black sidebar & sticky top bar */
   .glass-chrome {
-    background: linear-gradient(
-      180deg,
-      rgba(8, 9, 11, 0.94) 0%,
-      rgba(4, 4, 6, 0.92) 100%
-    );
+    background: linear-gradient(180deg, var(--bg-chrome-top) 0%, var(--bg-chrome-bottom) 100%);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
 
-  /* Thick Elevated Liquid Glass: pop-out sheets, lock modal, floating toasts */
   .glass-sheet {
-    background: linear-gradient(
-      180deg,
-      rgba(24, 26, 30, 0.97) 0%,
-      rgba(15, 16, 19, 0.98) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.13),
-      0 24px 64px rgba(0, 0, 0, 0.88);
+    background: linear-gradient(180deg, var(--bg-sheet-top) 0%, var(--bg-sheet-bottom) 100%);
+    box-shadow: var(--shadow-sheet);
   }
 
-  /* Recessed Inner Well: sits inside glass panels & sheets (matches #0B0C0E dark wells) */
   .glass-recessed {
-    background: rgba(10, 11, 13, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.065);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-recessed);
     @apply rounded-xl;
   }
 
-  /* Segmented Control Track & Specular Thumb */
   .glass-control {
-    background: rgba(9, 10, 12, 0.90);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
+    background: var(--bg-control);
+    border: 1px solid var(--border-hairline);
+    box-shadow: var(--shadow-recessed);
     @apply rounded-xl;
   }
 
   .glass-thumb {
-    background: linear-gradient(
-      180deg,
-      rgba(48, 51, 59, 0.90) 0%,
-      rgba(32, 34, 40, 0.92) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.16),
-      0 2px 10px rgba(0, 0, 0, 0.42);
+    background: linear-gradient(180deg, var(--bg-thumb-top) 0%, var(--bg-thumb-bottom) 100%);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-thumb);
   }
 
-  /* Secondary dark graphite button */
   .glass-btn {
-    background: linear-gradient(
-      180deg,
-      rgba(38, 40, 47, 0.82) 0%,
-      rgba(26, 28, 33, 0.82) 100%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, var(--bg-btn-top) 0%, var(--bg-btn-bottom) 100%);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+    box-shadow: inset 0 1px 0 var(--specular-edge);
     transition: background-color 160ms ease, border-color 160ms ease;
   }
 
   .glass-btn:hover {
-    background: linear-gradient(
-      180deg,
-      rgba(50, 53, 62, 0.88) 0%,
-      rgba(34, 36, 43, 0.88) 100%
-    );
-    border-color: rgba(255, 255, 255, 0.17);
+    background: linear-gradient(180deg, var(--bg-btn-hover-top) 0%, var(--bg-btn-hover-bottom) 100%);
+    border-color: var(--border-strong);
   }
 
-  /* Crisp Pure-White Primary CTA (matches Cryptoline Deposit/Withdraw action buttons) */
   .btn-primary-white {
-    background: #FFFFFF;
-    color: #090A0D;
-    box-shadow:
-      0 1px 0 rgba(255, 255, 255, 0.9) inset,
-      0 10px 24px -10px rgba(255, 255, 255, 0.28);
+    background: var(--cta-primary-bg);
+    color: var(--cta-primary-ink);
+    box-shadow: var(--cta-primary-shadow);
     transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
   }
 
   .btn-primary-white:hover {
-    background: #ECEEF2;
+    background: var(--cta-primary-hover);
   }
 
-  /* Primary CTA Specular Finish */
   .btn-specular {
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 8px 22px -8px rgba(0, 0, 0, 0.65);
+      0 8px 22px -8px rgba(0, 0, 0, 0.45);
   }
 
-  .hairline-divider {
-    @apply border-white/[0.075];
+  .divide-hairline > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-hairline);
+  }
+
+  .bg-input-well {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-primary);
+  }
+
+  .row-hover:hover {
+    background-color: var(--bg-row-hover);
   }
 
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2DF5C6]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050507];
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/70 dark:focus-visible:ring-[#2DF5C6]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#050507];
   }
 
   .focus-ring-sentinel {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19C8FF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050507];
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/70 dark:focus-visible:ring-[#19C8FF]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#050507];
   }
 }
 
-/*
- * Apple HIG Accessibility: Reduce Transparency
- * Swaps translucent materials to crisp opaque matte graphite surfaces
- * both via system preference and the in-app Settings toggle.
- */
 .reduce-transparency .surface-panel,
 .reduce-transparency .glass-panel,
 .reduce-transparency .glass-chrome,
@@ -202,20 +247,20 @@
 
 .reduce-transparency .surface-panel,
 .reduce-transparency .glass-panel {
-  background: #16171B !important;
-  border-color: rgba(255, 255, 255, 0.10) !important;
+  background: var(--bg-surface-solid) !important;
+  border-color: var(--border-strong) !important;
 }
 
 .reduce-transparency .glass-chrome {
-  background: #050507 !important;
+  background: var(--bg-chrome-solid) !important;
 }
 
 .reduce-transparency .glass-sheet {
-  background: #141518 !important;
+  background: var(--bg-sheet-solid) !important;
 }
 
 .reduce-transparency .glass-recessed {
-  background: #0B0C0E !important;
+  background: var(--bg-recessed-solid) !important;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -230,15 +275,15 @@
 
   .surface-panel,
   .glass-panel {
-    background: #16171B;
+    background: var(--bg-surface-solid);
   }
 
   .glass-chrome {
-    background: #050507;
+    background: var(--bg-chrome-solid);
   }
 
   .glass-sheet {
-    background: #141518;
+    background: var(--bg-sheet-solid);
   }
 }
 
@@ -250,25 +295,57 @@
   .text-balance {
     text-wrap: balance;
   }
+
+  .hairline-divider,
+  .border-hairline {
+    border-color: var(--border-hairline);
+  }
+
+  .ink-primary {
+    color: var(--text-primary);
+  }
+
+  .ink-strong {
+    color: var(--text-strong);
+  }
+
+  .ink-secondary {
+    color: var(--text-secondary);
+  }
+
+  .ink-muted {
+    color: var(--text-muted);
+  }
+
+  .bg-rail {
+    background-color: var(--bg-rail);
+  }
+
+  .bg-shell {
+    background-color: var(--bg-shell);
+  }
+
+  .bg-bar-track {
+    background-color: var(--bg-bar-track);
+  }
 }
 
-/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050507;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--scrollbar-thumb);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--scrollbar-thumb-hover);
 }
 
 @keyframes backdrop-fade-in {

@@ -299,9 +299,9 @@ export function ActionDrawer() {
       maxWidthClass="sm:max-w-[520px]"
     >
       {/* Drawer Header */}
-      <div className="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between gap-4 shrink-0">
+      <div className="px-6 py-4 border-b border-hairline flex items-center justify-between gap-4 shrink-0">
         <div>
-          <h2 className="font-display text-lg font-semibold text-[#F7F8FA]">
+          <h2 className="font-display text-lg font-semibold ink-primary">
             {activeSimulation
               ? 'Pre-sign simulation'
               : actionDrawer.tab === 'send'
@@ -310,7 +310,7 @@ export function ActionDrawer() {
                   ? 'Swap assets'
                   : 'Receive assets'}
           </h2>
-          <p className="text-xs text-[#8E929B] mt-0.5">
+          <p className="text-xs ink-secondary mt-0.5">
             {activeSimulation
               ? mode === 'sentinel'
                 ? 'Inspecting calldata, state diff, and threat heuristics'
@@ -322,7 +322,7 @@ export function ActionDrawer() {
           type="button"
           onClick={closeActionDrawer}
           aria-label="Close panel"
-          className="w-9 h-9 rounded-lg border border-white/[0.08] hover:bg-white/[0.06] flex items-center justify-center text-[#8E929B] hover:text-[#F7F8FA] transition-colors focus-ring shrink-0"
+          className="w-9 h-9 rounded-lg border border-hairline row-hover flex items-center justify-center ink-secondary hover:ink-primary transition-colors focus-ring shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
@@ -342,8 +342,8 @@ export function ActionDrawer() {
                   onClick={() => switchTab(tab)}
                   className={`relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap focus-ring ${
                     isActive
-                      ? 'text-[#F7F8FA] glass-thumb'
-                      : 'text-[#8E929B] hover:text-[#F7F8FA]'
+                      ? 'ink-primary glass-thumb'
+                      : 'ink-secondary hover:ink-primary'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 relative z-10" />
@@ -388,14 +388,14 @@ export function ActionDrawer() {
                 <form onSubmit={handleSimulateSend} className="space-y-5">
                   {/* Token Selector */}
                   <div className="space-y-2">
-                    <label htmlFor="send-asset" className="block text-xs font-medium text-[#8E929B]">
+                    <label htmlFor="send-asset" className="block text-xs font-medium ink-secondary">
                       Asset & network
                     </label>
                     <select
                       id="send-asset"
                       value={sendTokenId}
                       onChange={(e) => setSendTokenId(e.target.value)}
-                      className="w-full h-11 px-3.5 rounded-lg bg-[#0B0C0E] border border-white/[0.09] text-sm text-[#F7F8FA] focus:border-[#2DF5C6]/60 focus:outline-none"
+                      className="w-full h-11 px-3.5 rounded-lg bg-input-well text-sm focus:border-emerald-600/60 dark:focus:border-[#2DF5C6]/60 focus:outline-none"
                     >
                       {assets.map((asset) => (
                         <option key={asset.id} value={asset.id}>
@@ -408,14 +408,14 @@ export function ActionDrawer() {
                   {/* Amount Input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <label htmlFor="send-amount" className="font-medium text-[#8E929B]">
+                      <label htmlFor="send-amount" className="font-medium ink-secondary">
                         Amount
                       </label>
-                      <span className="text-[#8E929B] font-mono tabular-nums">
+                      <span className="ink-secondary font-mono tabular-nums">
                         Balance: {formatTokenAmount(selectedSendToken.balance)} {selectedSendToken.symbol}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-[#0B0C0E] border border-white/[0.09] focus-within:border-[#2DF5C6]/60">
+                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-input-well focus-within:border-emerald-600/60 dark:focus-within:border-[#2DF5C6]/60">
                       <TokenIcon symbol={selectedSendToken.symbol} size={28} />
                       <input
                         id="send-amount"
@@ -425,9 +425,9 @@ export function ActionDrawer() {
                         value={sendAmount}
                         onChange={(e) => setSendAmount(e.target.value)}
                         placeholder="0.00"
-                        className="flex-1 bg-transparent text-lg font-mono tabular-nums text-[#F7F8FA] placeholder:text-[#5C606A] focus:outline-none min-w-0"
+                        className="flex-1 bg-transparent text-lg font-mono tabular-nums ink-primary placeholder:ink-muted focus:outline-none min-w-0"
                       />
-                      <span className="text-xs font-mono tabular-nums text-[#8E929B] shrink-0">
+                      <span className="text-xs font-mono tabular-nums ink-secondary shrink-0">
                         {formatFiat(sendAmountUsd, settings.currency)}
                       </span>
                     </div>
@@ -439,7 +439,7 @@ export function ActionDrawer() {
                           onClick={() =>
                             setSendAmount(String(Number((selectedSendToken.balance * pct).toFixed(4))))
                           }
-                          className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-[#D2D5DC] transition-colors whitespace-nowrap"
+                          className="px-2.5 py-1 rounded-md text-xs font-mono tabular-nums glass-btn ink-strong transition-colors whitespace-nowrap"
                         >
                           {pct === 1 ? 'Max' : `${pct * 100}%`}
                         </button>
@@ -449,7 +449,7 @@ export function ActionDrawer() {
 
                   {/* Recipient Input */}
                   <div className="space-y-2">
-                    <label htmlFor="send-recipient" className="block text-xs font-medium text-[#8E929B]">
+                    <label htmlFor="send-recipient" className="block text-xs font-medium ink-secondary">
                       Recipient address or ENS
                     </label>
                     <input
@@ -458,13 +458,13 @@ export function ActionDrawer() {
                       value={recipientInput}
                       onChange={(e) => setRecipientInput(e.target.value)}
                       placeholder="0x… or name.eth"
-                      className="w-full h-11 px-3.5 rounded-lg bg-[#0B0C0E] border border-white/[0.09] font-mono text-xs text-[#F7F8FA] placeholder:text-[#5C606A] focus:border-[#2DF5C6]/60 focus:outline-none"
+                      className="w-full h-11 px-3.5 rounded-lg bg-input-well font-mono text-xs placeholder:ink-muted focus:border-emerald-600/60 dark:focus:border-[#2DF5C6]/60 focus:outline-none"
                     />
                   </div>
 
                   {/* Quick Safety Test Presets */}
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-[#8E929B]">
+                    <p className="text-xs font-medium ink-secondary">
                       Contacts & threat simulation presets
                     </p>
                     <div className="grid grid-cols-1 gap-1.5">
@@ -477,24 +477,24 @@ export function ActionDrawer() {
                             onClick={() => setRecipientInput(preset.address)}
                             className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
                               selected
-                                ? 'bg-[#202227] border-white/[0.18]'
-                                : 'bg-[#0B0C0E] border-white/[0.07] hover:border-white/[0.14]'
+                                ? 'glass-thumb border-slate-400/40 dark:border-white/[0.18]'
+                                : 'bg-input-well hover:border-slate-300 dark:hover:border-white/[0.16]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-medium text-[#F7F8FA] flex items-center gap-1.5">
+                              <span className="text-xs font-medium ink-primary flex items-center gap-1.5">
                                 {preset.category === 'threat' && (
-                                  <ShieldAlert className="w-3.5 h-3.5 text-[#FF5B5B] shrink-0" />
+                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-[#FF5B5B] shrink-0" />
                                 )}
                                 {preset.label}
                               </span>
                               <span
                                 className={`text-[11px] font-medium shrink-0 ${
                                   preset.category === 'threat'
-                                    ? 'text-[#FF5B5B]'
+                                    ? 'text-rose-600 dark:text-[#FF5B5B]'
                                     : preset.category === 'unverified'
-                                      ? 'text-[#FFB547]'
-                                      : 'text-[#2DF5C6]'
+                                      ? 'text-amber-600 dark:text-[#FFB547]'
+                                      : 'text-emerald-700 dark:text-[#2DF5C6]'
                                 }`}
                               >
                                 {preset.category === 'threat'
@@ -504,7 +504,7 @@ export function ActionDrawer() {
                                     : 'Verified'}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#8E929B] mt-0.5">{preset.description}</p>
+                            <p className="text-[11px] ink-secondary mt-0.5">{preset.description}</p>
                           </button>
                         );
                       })}
@@ -513,16 +513,16 @@ export function ActionDrawer() {
 
                   {/* Sentinel Execution Controls */}
                   {mode === 'sentinel' && (
-                    <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-[#19C8FF]/25 space-y-3">
+                    <div className="p-3.5 rounded-xl bg-sky-500/[0.06] dark:bg-[#0B0C0E] border border-sky-600/25 dark:border-[#19C8FF]/25 space-y-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-[#19C8FF]">Sentinel execution controls</span>
-                        <span className="text-[11px] font-mono tabular-nums text-[#8E929B]">
+                        <span className="text-xs font-medium text-sky-700 dark:text-[#19C8FF]">Sentinel execution controls</span>
+                        <span className="text-[11px] font-mono tabular-nums ink-secondary">
                           Base {NETWORKS[selectedSendToken.network].baseFeeGwei} gwei
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <span className="block text-[11px] text-[#8E929B]">Priority speed</span>
+                          <span className="block text-[11px] ink-secondary">Priority speed</span>
                           <SlidingSegmentedControl<GasSpeed>
                             layoutId="sendGasSpeedThumb"
                             ariaLabel="Priority gas speed"
@@ -538,14 +538,14 @@ export function ActionDrawer() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="send-mev-relay" className="block text-[11px] text-[#8E929B]">
+                          <label htmlFor="send-mev-relay" className="block text-[11px] ink-secondary">
                             MEV orderflow relay
                           </label>
                           <select
                             id="send-mev-relay"
                             value={mevRelay}
                             onChange={(e) => setMevRelay(e.target.value as MevRelay)}
-                            className="w-full h-8 px-2 rounded-md bg-[#16171B] border border-white/[0.08] text-xs text-[#F7F8FA] focus:outline-none"
+                            className="w-full h-8 px-2 rounded-md bg-input-well text-xs focus:outline-none"
                           >
                             <option value="flashbots">Flashbots Protect</option>
                             <option value="mev-blocker">MEV Blocker</option>
@@ -557,7 +557,7 @@ export function ActionDrawer() {
                   )}
 
                   {sendValidationError && (
-                    <p className="text-xs text-[#FFB547]">{sendValidationError}</p>
+                    <p className="text-xs text-amber-600 dark:text-[#FFB547]">{sendValidationError}</p>
                   )}
 
                   <button
@@ -573,7 +573,7 @@ export function ActionDrawer() {
                 <form onSubmit={handleSimulateSwap} className="space-y-5">
                   {/* Curated Scenario Strip */}
                   <div className="space-y-2">
-                    <p className="text-xs font-medium text-[#8E929B]">Swap test scenarios</p>
+                    <p className="text-xs font-medium ink-secondary">Swap test scenarios</p>
                     <div className="grid grid-cols-1 gap-1.5">
                       {SWAP_SCENARIOS.map((sc) => {
                         const selected = selectedSwapScenarioId === sc.id;
@@ -584,19 +584,19 @@ export function ActionDrawer() {
                             onClick={() => handleSelectSwapScenario(sc.id)}
                             className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
                               selected
-                                ? 'bg-[#202227] border-white/[0.18]'
-                                : 'bg-[#0B0C0E] border-white/[0.07] hover:border-white/[0.14]'
+                                ? 'glass-thumb border-slate-400/40 dark:border-white/[0.18]'
+                                : 'bg-input-well hover:border-slate-300 dark:hover:border-white/[0.16]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-medium text-[#F7F8FA]">{sc.label}</span>
+                              <span className="text-xs font-medium ink-primary">{sc.label}</span>
                               <span
                                 className={`text-[11px] font-medium shrink-0 ${
                                   sc.category === 'threat'
-                                    ? 'text-[#FF5B5B]'
+                                    ? 'text-rose-600 dark:text-[#FF5B5B]'
                                     : sc.category === 'caution'
-                                      ? 'text-[#FFB547]'
-                                      : 'text-[#2DF5C6]'
+                                      ? 'text-amber-600 dark:text-[#FFB547]'
+                                      : 'text-emerald-700 dark:text-[#2DF5C6]'
                                 }`}
                               >
                                 {sc.category === 'threat'
@@ -606,7 +606,7 @@ export function ActionDrawer() {
                                     : 'Safe route'}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#8E929B] mt-0.5">{sc.description}</p>
+                            <p className="text-[11px] ink-secondary mt-0.5">{sc.description}</p>
                           </button>
                         );
                       })}
@@ -615,7 +615,7 @@ export function ActionDrawer() {
 
                   {/* Pay Input */}
                   <div className="p-4 glass-recessed space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[#8E929B]">
+                    <div className="flex items-center justify-between text-xs ink-secondary">
                       <span>You pay</span>
                       <span className="font-mono tabular-nums">
                         Balance: {formatTokenAmount(fromToken.balance)} {fromToken.symbol}
@@ -638,7 +638,7 @@ export function ActionDrawer() {
                           setSelectedSwapScenarioId('custom');
                           setSwapVenue('Uniswap V3 · 0.05% Pool');
                         }}
-                        className="h-10 px-3 rounded-lg bg-[#16171B] border border-white/[0.1] text-sm font-medium text-[#F7F8FA] focus:outline-none"
+                        className="h-10 px-3 rounded-lg bg-input-well text-sm font-medium focus:outline-none"
                       >
                         {assets.map((a) => (
                           <option key={a.id} value={a.id}>
@@ -659,7 +659,7 @@ export function ActionDrawer() {
                           }
                         }}
                         placeholder="0.00"
-                        className="flex-1 bg-transparent text-right text-xl font-mono tabular-nums font-semibold text-[#F7F8FA] placeholder:text-[#5C606A] focus:outline-none min-w-0"
+                        className="flex-1 bg-transparent text-right text-xl font-mono tabular-nums font-semibold ink-primary placeholder:ink-muted focus:outline-none min-w-0"
                       />
                     </div>
                   </div>
@@ -670,7 +670,7 @@ export function ActionDrawer() {
                       type="button"
                       onClick={handleFlipSwapTokens}
                       aria-label="Flip swap direction"
-                      className="w-9 h-9 rounded-lg bg-[#16171B] border border-white/[0.12] hover:bg-[#22242A] flex items-center justify-center text-[#D2D5DC] transition-colors focus-ring"
+                      className="w-9 h-9 rounded-lg glass-btn flex items-center justify-center ink-strong transition-colors focus-ring"
                     >
                       <ArrowDownUp className="w-4 h-4" />
                     </button>
@@ -678,7 +678,7 @@ export function ActionDrawer() {
 
                   {/* Receive Quote */}
                   <div className="p-4 glass-recessed space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[#8E929B]">
+                    <div className="flex items-center justify-between text-xs ink-secondary">
                       <span>Estimated receive</span>
                       <span className="font-mono tabular-nums">
                         {toToken ? NETWORKS[toToken.network].shortName : ''}
@@ -694,7 +694,7 @@ export function ActionDrawer() {
                           setMaliciousSwapFlag(false);
                           setSelectedSwapScenarioId('custom');
                         }}
-                        className="h-10 px-3 rounded-lg bg-[#16171B] border border-white/[0.1] text-sm font-medium text-[#F7F8FA] focus:outline-none"
+                        className="h-10 px-3 rounded-lg bg-input-well text-sm font-medium focus:outline-none"
                       >
                         {(sameNetworkTargets.length > 0 ? sameNetworkTargets : assets.filter((a) => a.id !== fromToken.id)).map(
                           (a) => (
@@ -704,7 +704,7 @@ export function ActionDrawer() {
                           )
                         )}
                       </select>
-                      <div className="flex-1 text-right font-mono tabular-nums text-xl font-semibold text-[#F7F8FA] truncate">
+                      <div className="flex-1 text-right font-mono tabular-nums text-xl font-semibold ink-primary truncate">
                         {formatTokenAmount(swapQuote.outAmount)}
                       </div>
                     </div>
@@ -713,28 +713,30 @@ export function ActionDrawer() {
                   {/* Route Summary */}
                   <div className="p-3.5 glass-recessed space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-[#8E929B]">Route venue</span>
-                      <span className="text-[#F7F8FA] font-medium">{swapVenue}</span>
+                      <span className="ink-secondary">Route venue</span>
+                      <span className="ink-primary font-medium">{swapVenue}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#8E929B]">Rate</span>
-                      <span className="font-mono tabular-nums text-[#F7F8FA]">
+                      <span className="ink-secondary">Rate</span>
+                      <span className="font-mono tabular-nums ink-primary">
                         1 {fromToken.symbol} = {formatTokenAmount(swapQuote.rate)} {toToken?.symbol}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#8E929B]">Price impact</span>
+                      <span className="ink-secondary">Price impact</span>
                       <span
                         className={`font-mono tabular-nums font-medium ${
-                          swapQuote.impactPct >= 3 ? 'text-[#FFB547]' : 'text-[#2DF5C6]'
+                          swapQuote.impactPct >= 3
+                            ? 'text-amber-600 dark:text-[#FFB547]'
+                            : 'text-emerald-700 dark:text-[#2DF5C6]'
                         }`}
                       >
                         -{swapQuote.impactPct.toFixed(2)}%
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-[#8E929B]">Minimum received</span>
-                      <span className="font-mono tabular-nums text-[#D2D5DC]">
+                      <span className="ink-secondary">Minimum received</span>
+                      <span className="font-mono tabular-nums ink-strong">
                         {formatTokenAmount(swapQuote.minReceived)} {toToken?.symbol}
                       </span>
                     </div>
@@ -742,13 +744,13 @@ export function ActionDrawer() {
 
                   {/* Sentinel Slippage & MEV Controls */}
                   {mode === 'sentinel' && (
-                    <div className="p-3.5 rounded-xl bg-[#0B0C0E] border border-[#19C8FF]/25 space-y-3">
-                      <span className="block text-xs font-medium text-[#19C8FF]">
+                    <div className="p-3.5 rounded-xl bg-sky-500/[0.06] dark:bg-[#0B0C0E] border border-sky-600/25 dark:border-[#19C8FF]/25 space-y-3">
+                      <span className="block text-xs font-medium text-sky-700 dark:text-[#19C8FF]">
                         Sentinel execution controls
                       </span>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                          <span className="block text-[11px] text-[#8E929B]">Max slippage</span>
+                          <span className="block text-[11px] ink-secondary">Max slippage</span>
                           <SlidingSegmentedControl<string>
                             layoutId="swapSlippageThumb"
                             ariaLabel="Max swap slippage"
@@ -765,14 +767,14 @@ export function ActionDrawer() {
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label htmlFor="swap-mev-relay" className="block text-[11px] text-[#8E929B]">
+                          <label htmlFor="swap-mev-relay" className="block text-[11px] ink-secondary">
                             MEV orderflow relay
                           </label>
                           <select
                             id="swap-mev-relay"
                             value={mevRelay}
                             onChange={(e) => setMevRelay(e.target.value as MevRelay)}
-                            className="w-full h-8 px-2 rounded-md bg-[#16171B] border border-white/[0.08] text-xs text-[#F7F8FA] focus:outline-none"
+                            className="w-full h-8 px-2 rounded-md bg-input-well text-xs focus:outline-none"
                           >
                             <option value="flashbots">Flashbots Protect</option>
                             <option value="mev-blocker">MEV Blocker</option>
@@ -784,7 +786,7 @@ export function ActionDrawer() {
                   )}
 
                   {swapValidationError && (
-                    <p className="text-xs text-[#FFB547]">{swapValidationError}</p>
+                    <p className="text-xs text-amber-600 dark:text-[#FFB547]">{swapValidationError}</p>
                   )}
 
                   <button
@@ -801,7 +803,7 @@ export function ActionDrawer() {
                 <div className="space-y-5">
                   {/* Network Selector with Sliding Glass Thumb */}
                   <div className="space-y-2">
-                    <span className="block text-xs font-medium text-[#8E929B]">Receiving network</span>
+                    <span className="block text-xs font-medium ink-secondary">Receiving network</span>
                     <SlidingSegmentedControl<NetworkId>
                       layoutId="receiveNetworkThumb"
                       ariaLabel="Select receiving network"
@@ -829,7 +831,7 @@ export function ActionDrawer() {
                     transition={navTransition}
                     className="p-6 glass-recessed flex flex-col items-center text-center space-y-4"
                   >
-                    <div className="p-3.5 rounded-xl bg-white">
+                    <div className="p-3.5 rounded-xl bg-white border border-slate-200 dark:border-transparent">
                       <svg
                         width="180"
                         height="180"
@@ -857,8 +859,8 @@ export function ActionDrawer() {
                     </div>
 
                     <div className="space-y-1 max-w-full">
-                      <p className="text-sm font-medium text-[#F7F8FA]">{settings.ensName}</p>
-                      <p className="font-mono text-xs text-[#8E929B] break-all px-2">
+                      <p className="text-sm font-medium ink-primary">{settings.ensName}</p>
+                      <p className="font-mono text-xs ink-secondary break-all px-2">
                         {settings.walletAddress}
                       </p>
                     </div>
@@ -866,11 +868,11 @@ export function ActionDrawer() {
                     <button
                       type="button"
                       onClick={handleCopyAddress}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg glass-btn text-xs font-medium text-[#F7F8FA] transition-colors whitespace-nowrap focus-ring"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg glass-btn text-xs font-medium ink-primary transition-colors whitespace-nowrap focus-ring"
                     >
                       {copiedAddress ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#2DF5C6]" />
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-[#2DF5C6]" />
                           <span>Address copied</span>
                         </>
                       ) : (
@@ -884,7 +886,7 @@ export function ActionDrawer() {
 
                   {/* Optional Payment Request */}
                   <div className="p-4 glass-recessed space-y-3">
-                    <h4 className="text-xs font-medium text-[#D2D5DC]">
+                    <h4 className="text-xs font-medium ink-strong">
                       Request specific amount (optional)
                     </h4>
                     <div className="grid grid-cols-3 gap-2">
@@ -892,7 +894,7 @@ export function ActionDrawer() {
                         aria-label="Requested asset"
                         value={requestSymbol}
                         onChange={(e) => setRequestSymbol(e.target.value)}
-                        className="h-10 px-2.5 rounded-lg bg-[#0B0C0E] border border-white/[0.09] text-xs text-[#F7F8FA] focus:outline-none"
+                        className="h-10 px-2.5 rounded-lg bg-input-well text-xs focus:outline-none"
                       >
                         <option value="USDC">USDC</option>
                         <option value="ETH">ETH</option>
@@ -907,27 +909,27 @@ export function ActionDrawer() {
                         value={requestAmount}
                         onChange={(e) => setRequestAmount(e.target.value)}
                         placeholder="Amount"
-                        className="col-span-2 h-10 px-3 rounded-lg bg-[#0B0C0E] border border-white/[0.09] font-mono tabular-nums text-xs text-[#F7F8FA] placeholder:text-[#5C606A] focus:outline-none"
+                        className="col-span-2 h-10 px-3 rounded-lg bg-input-well font-mono tabular-nums text-xs placeholder:ink-muted focus:outline-none"
                       />
                     </div>
                     {mode === 'sentinel' && (
-                      <p className="font-mono text-[11px] text-[#5C606A] break-all">
+                      <p className="font-mono text-[11px] ink-muted break-all">
                         URI: {paymentUri}
                       </p>
                     )}
                   </div>
 
                   {/* Network Safety Notice + Sandbox Deposit Tester */}
-                  <div className="p-3.5 rounded-xl bg-[#FFB547]/[0.07] border border-[#FFB547]/25 text-xs text-[#FFD28A] leading-relaxed">
+                  <div className="p-3.5 rounded-xl bg-amber-500/[0.08] border border-amber-500/30 text-xs text-amber-800 dark:text-[#FFD28A] leading-relaxed">
                     Only send EVM-compatible assets on{' '}
-                    <strong className="text-[#FFE4B5]">{NETWORKS[receiveNetwork].name}</strong> (Chain ID{' '}
+                    <strong className="text-amber-950 dark:text-[#FFE4B5]">{NETWORKS[receiveNetwork].name}</strong> (Chain ID{' '}
                     {NETWORKS[receiveNetwork].chainId}). Sending non-EVM tokens may result in permanent loss.
                   </div>
 
                   <button
                     type="button"
                     onClick={handleSimulateTestDeposit}
-                    className="w-full py-2.5 px-4 rounded-lg glass-btn text-xs font-medium text-[#F7F8FA] transition-colors focus-ring"
+                    className="w-full py-2.5 px-4 rounded-lg glass-btn text-xs font-medium ink-primary transition-colors focus-ring"
                   >
                     Simulate incoming test deposit (
                     {Number(requestAmount) > 0 ? requestAmount : requestSymbol === 'ETH' ? '0.5' : '500'}{' '}

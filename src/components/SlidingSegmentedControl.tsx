@@ -66,16 +66,16 @@ export function SlidingSegmentedControl<T extends string>({
 
           const activeTextClass =
             accent === 'sky'
-              ? 'text-[#19C8FF] font-medium'
+              ? 'text-sky-700 dark:text-[#19C8FF] font-medium'
               : accent === 'emerald'
-                ? 'text-[#2DF5C6] font-medium'
-                : 'text-[#F7F8FA] font-medium';
+                ? 'text-emerald-700 dark:text-[#2DF5C6] font-medium'
+                : 'ink-primary font-medium';
 
           const thumbSurfaceClass =
             accent === 'sky'
-              ? 'bg-[#19C8FF]/[0.15] border border-[#19C8FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+              ? 'bg-sky-500/[0.12] dark:bg-[#19C8FF]/[0.15] border border-sky-600/30 dark:border-[#19C8FF]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
               : accent === 'emerald'
-                ? 'bg-[#2DF5C6]/[0.14] border border-[#2DF5C6]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                ? 'bg-emerald-500/[0.12] dark:bg-[#2DF5C6]/[0.14] border border-emerald-600/30 dark:border-[#2DF5C6]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
                 : 'glass-thumb';
 
           return (
@@ -87,7 +87,7 @@ export function SlidingSegmentedControl<T extends string>({
               onClick={() => onChange(opt.value)}
               className={`relative inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 focus-ring ${sizeClasses} ${
                 mono ? 'font-mono tabular-nums' : 'font-medium'
-              } ${active ? activeTextClass : 'text-[#8E929B] hover:text-[#F7F8FA]'}`}
+              } ${active ? activeTextClass : 'ink-secondary hover:ink-primary'}`}
             >
               {active && (
                 <motion.span

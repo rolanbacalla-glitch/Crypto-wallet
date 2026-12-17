@@ -51,10 +51,10 @@ export function SlideOverSheet({
       : 'items-stretch justify-start';
 
   const panelClasses = isBottomSheet
-    ? 'w-full max-h-[92dvh] rounded-t-[24px] border-t border-x border-white/[0.15] glass-sheet animate-sheet-in-bottom'
+    ? 'w-full max-h-[92dvh] rounded-t-[24px] border-t border-x border-hairline glass-sheet animate-sheet-in-bottom'
     : side === 'right'
-      ? `w-full ${maxWidthClass} h-full border-l border-white/[0.14] glass-sheet animate-sheet-in-right`
-      : `w-64 max-w-[82vw] h-full border-r border-white/[0.14] glass-sheet animate-sheet-in-left`;
+      ? `w-full ${maxWidthClass} h-full border-l border-hairline glass-sheet animate-sheet-in-right`
+      : `w-64 max-w-[82vw] h-full border-r border-hairline glass-sheet animate-sheet-in-left`;
 
   return (
     <div
@@ -66,7 +66,7 @@ export function SlideOverSheet({
       {/* Dimmed Scrim */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-black/65 animate-backdrop-in"
+        className="fixed inset-0 bg-slate-950/45 dark:bg-black/65 animate-backdrop-in"
       />
 
       {/* Hardware-Accelerated Slide-In Sheet Surface */}
@@ -79,7 +79,7 @@ export function SlideOverSheet({
             className="pt-2.5 pb-1 flex justify-center shrink-0"
             aria-hidden="true"
           >
-            <div className="w-10 h-1 rounded-full bg-white/25" />
+            <div className="w-10 h-1 rounded-full bg-slate-400/50 dark:bg-white/25" />
           </div>
         )}
 
