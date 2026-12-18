@@ -42,6 +42,7 @@ import { DailyBriefsView } from './components/investor/DailyBriefsView';
 import { PortfolioThesisView } from './components/investor/PortfolioThesisView';
 import { RoleMandateSheet } from './components/investor/RoleMandateSheet';
 import { WatchlistMandateView } from './components/investor/WatchlistMandateView';
+import { MobileWalletShell } from './components/mobile/MobileWalletShell';
 import { InvestorHubProvider, useInvestorHub } from './context/InvestorHubContext';
 import { useWallet, WalletProvider } from './context/WalletContext';
 import { shortenAddress } from './data/initialWalletData';
@@ -263,7 +264,7 @@ function WorkspaceShell() {
     setMobileNavOpen(false);
   };
 
-  if (isLocked && workspace === 'vault') {
+  if (isLocked) {
     return <VaultLockScreen />;
   }
 
@@ -532,10 +533,13 @@ function WorkspaceShell() {
         />
       )}
 
-      {/* Main App Shell */}
-      <div className="relative z-10 min-h-screen flex">
+      {/* Dedicated 1:1 Mobile Experience (< 1024px) */}
+      <MobileWalletShell />
+
+      {/* Main Desktop App Shell (>= 1024px) */}
+      <div className="hidden lg:flex relative z-10 min-h-screen">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex w-64 shrink-0 border-r border-hairline bg-rail backdrop-blur-xl sticky top-0 h-screen flex-col">
+        <aside className="flex w-64 shrink-0 border-r border-hairline bg-rail backdrop-blur-xl sticky top-0 h-screen flex-col">
           {renderSidebarContent('desktop')}
         </aside>
 
@@ -726,58 +730,6 @@ function WorkspaceShell() {
           </main>
         </div>
       </div>
-
-      {/* Mobile Bottom Tab Bar (375x812 baseline with >= 44x44px tap targets) */}
-      <nav
-        aria-label="Mobile navigation bar"
-        className="lg:hidden fixed bottom-0 inset-x-0 h-14 z-30 glass-chrome border-t border-hairline px-2 flex items-center justify-around"
-      >
-        {workspace === 'investor'
-          ? (Object.keys(INVESTOR_NAV_META) as InvestorTab[]).map((tabKey) => {
-              const item = INVESTOR_NAV_META[tabKey];
-              const Icon = item.icon;
-              const active = investorTab === tabKey;
-              return (
-                <button
-                  key={tabKey}
-                  type="button"
-                  onClick={() => handleSelectInvestorTab(tabKey)}
-                  className={`min-w-[64px] min-h-[44px] px-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors focus-ring ${
-                    active ? 'text-[#3B82F6] font-semibold' : 'ink-secondary'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="text-[11px] leading-none whitespace-nowrap">
-                    {item.shortMobile}
-                  </span>
-                </button>
-              );
-            })
-          : (Object.keys(VAULT_NAV_META) as NavTab[]).map((tabKey) => {
-              const item = VAULT_NAV_META[tabKey];
-              const Icon = item.icon;
-              const active = activeTab === tabKey;
-              return (
-                <button
-                  key={tabKey}
-                  type="button"
-                  onClick={() => handleSelectVaultTab(tabKey)}
-                  className={`min-w-[56px] min-h-[44px] px-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors focus-ring ${
-                    active
-                      ? mode === 'sentinel'
-                        ? 'text-sky-600 dark:text-[#19C8FF] font-semibold'
-                        : 'text-emerald-600 dark:text-[#2DF5C6] font-semibold'
-                      : 'ink-secondary'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="text-[10px] leading-none whitespace-nowrap">
-                    {item.shortMobile}
-                  </span>
-                </button>
-              );
-            })}
-      </nav>
 
       {/* Mobile Slide-In Workspace & Navigation Sheet */}
       <SlideOverSheet
