@@ -32,6 +32,7 @@ import {
 } from '../../data/mobileMarketData';
 import { APPLE_REDUCED_CROSSFADE, APPLE_SPRING_NAV_PUSH } from '../../motion/appleMotion';
 import { ActivityView } from '../ActivityView';
+import { AppFooter } from '../AppFooter';
 import { ApprovalsView } from '../ApprovalsView';
 import { AssetsView } from '../AssetsView';
 import { SettingsView } from '../SettingsView';
@@ -166,6 +167,7 @@ export function MobileWalletShell() {
         >
           <MobileEarningsView
             onBack={() => handleOpenScreen('home')}
+            onOpenSettings={() => handleOpenModule('settings')}
             onSelectPosition={(pos) => {
               const matched = coins.find(
                 (c) => c.symbol.toUpperCase() === pos.symbol.toUpperCase()
@@ -408,6 +410,11 @@ export function MobileWalletShell() {
                   <span>Export MD</span>
                 </button>
               </div>
+
+              <AppFooter
+                variant="mobile"
+                onOpenSettings={() => handleOpenModule('settings')}
+              />
             </div>
           )}
         </motion.div>
@@ -421,6 +428,7 @@ export function MobileWalletShell() {
           onOpenWalletsList={() => handleOpenModule('assets')}
           onOpenProfileMenu={() => setProfileSheetOpen(true)}
           onOpenNotifications={() => setAlertsSheetOpen(true)}
+          onOpenSettings={() => handleOpenModule('settings')}
         />
       )}
 

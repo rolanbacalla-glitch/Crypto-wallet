@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { ActionDrawer } from './components/ActionDrawer';
 import { ActivityView } from './components/ActivityView';
+import { AppFooter } from './components/AppFooter';
 import { ApprovalsView } from './components/ApprovalsView';
 import { AssetsView } from './components/AssetsView';
 import { OverviewView } from './components/OverviewView';
@@ -728,6 +729,7 @@ function WorkspaceShell() {
               </motion.div>
             )}
           </main>
+          <AppFooter variant="desktop" />
         </div>
       </div>
 

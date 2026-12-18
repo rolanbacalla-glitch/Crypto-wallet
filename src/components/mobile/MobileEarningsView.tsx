@@ -10,16 +10,22 @@ import {
   type FeaturedEarnOffer,
   type MobileEarnPosition,
 } from '../../data/mobileMarketData';
+import { AppFooter } from '../AppFooter';
 import { MobileCoinBadge } from './MobileCoinBadge';
 
 interface MobileEarningsViewProps {
   onBack: () => void;
   onSelectPosition?: (pos: MobileEarnPosition) => void;
+  onOpenSettings?: () => void;
 }
 
 const EARN_TIMEFRAMES: EarnTimeframe[] = ['W', 'M', '6M', 'Y'];
 
-export function MobileEarningsView({ onBack, onSelectPosition }: MobileEarningsViewProps) {
+export function MobileEarningsView({
+  onBack,
+  onSelectPosition,
+  onOpenSettings,
+}: MobileEarningsViewProps) {
   const { settings, openActionDrawer, addToast } = useWallet();
   const [subTab, setSubTab] = useState<'my_earn' | 'discover'>('my_earn');
   const [timeframe, setTimeframe] = useState<EarnTimeframe>('Y');
@@ -304,6 +310,10 @@ export function MobileEarningsView({ onBack, onSelectPosition }: MobileEarningsV
               ))}
             </div>
           </section>
+
+          <div className="px-5">
+            <AppFooter variant="mobile" onOpenSettings={onOpenSettings} />
+          </div>
         </div>
       ) : (
         /* DISCOVER TAB */
@@ -344,6 +354,8 @@ export function MobileEarningsView({ onBack, onSelectPosition }: MobileEarningsV
               </div>
             ))}
           </div>
+
+          <AppFooter variant="mobile" onOpenSettings={onOpenSettings} />
         </div>
       )}
     </div>

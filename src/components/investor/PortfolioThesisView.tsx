@@ -3,14 +3,15 @@ import { AlertTriangle, Check, ChevronDown, ChevronUp, Edit3, RotateCcw, ShieldA
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { BUCKET_META, formatGbp } from '../../data/initialInvestorHubData';
 import type { BucketId, InvestorHolding } from '../../types/investorHub';
+import { CryptoBrandIcon } from '../CryptoBrandIcon';
 
 const HOLDING_SLICE_COLORS: Record<string, string> = {
-  BTC: '#3B82F6',
-  ETH: '#10B981',
-  SOL: '#34D399',
-  USDC: '#F59E0B',
-  LINK: '#8B5CF6',
-  OTHER: '#A78BFA',
+  BTC: '#F7931A',
+  ETH: '#627EEA',
+  SOL: '#14F195',
+  USDC: '#2775CA',
+  LINK: '#375BD2',
+  OTHER: '#7C3AED',
 };
 
 export function PortfolioThesisView() {
@@ -342,12 +343,7 @@ export function PortfolioThesisView() {
               <div key={holding.id} className="transition-colors">
                 <div className="px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 row-hover">
                   <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                    <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center font-mono text-xs font-bold text-white shrink-0"
-                      style={{ backgroundColor: HOLDING_SLICE_COLORS[holding.symbol] || bucket.colorHex }}
-                    >
-                      {holding.symbol}
-                    </div>
+                    <CryptoBrandIcon symbol={holding.symbol} size={40} shape="circle" />
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-sm font-semibold ink-primary">{holding.name}</span>

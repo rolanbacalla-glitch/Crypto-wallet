@@ -4,6 +4,7 @@ import { useInvestorHub } from '../../context/InvestorHubContext';
 import { useWallet } from '../../context/WalletContext';
 import { formatFiat } from '../../data/initialWalletData';
 import type { MobileCoinItem, WatchlistSort } from '../../data/mobileMarketData';
+import { AppFooter } from '../AppFooter';
 import { MobileCoinBadge } from './MobileCoinBadge';
 
 interface MobileHomeViewProps {
@@ -15,6 +16,7 @@ interface MobileHomeViewProps {
   onOpenWalletsList: () => void;
   onOpenProfileMenu: () => void;
   onOpenNotifications: () => void;
+  onOpenSettings?: () => void;
 }
 
 function MiniSparkline({ points, positive }: { points: number[]; positive: boolean }) {
@@ -69,6 +71,7 @@ export function MobileHomeView({
   onOpenWalletsList,
   onOpenProfileMenu,
   onOpenNotifications,
+  onOpenSettings,
 }: MobileHomeViewProps) {
   const { totalPortfolioUsd, change24hUsd, change24hPct, settings, atRiskApprovalsCount } = useWallet();
   const { state: hubState, activeAlerts } = useInvestorHub();
@@ -409,6 +412,8 @@ export function MobileHomeView({
             })
           )}
         </div>
+
+        <AppFooter variant="mobile" onOpenSettings={onOpenSettings} />
       </section>
     </div>
   );
