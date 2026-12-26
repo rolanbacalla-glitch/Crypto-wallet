@@ -23,6 +23,7 @@ import {
   Terminal,
   Wallet,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { useWallet } from '../../context/WalletContext';
 import { formatGbp } from '../../data/initialInvestorHubData';
@@ -71,8 +72,12 @@ const MODULE_TITLES: Record<Exclude<HubModuleId, null>, string> = {
 };
 
 export function MobileWalletShell() {
+  const { user, isSigningIn, signInWithGoogle, signOutUser, authError } = useAuth();
   const {
     assets,
+    livePrices,
+    marketMeta,
+    refreshMarketPrices,
     activeTab,
     setActiveTab,
     openActionDrawer,
@@ -96,11 +101,16 @@ export function MobileWalletShell() {
     toggleSignedIn,
     exportJsonBackup,
     exportMarkdownBackup,
+    cloudStatus,
+    cloudWatchlistIds,
+    cloudAlertCoinIds,
+    syncMobileWatchlist,
+    syncMobileAlerts,
   } = useInvestorHub();
 
   const prefersReducedMotion = useReducedMotion();
 
-  const coins = useMemo(() => buildMobileCoins(assets), [assets]);
+  const coins = useMemo(() => buildMobileCoins(assets, livePrices), [assets, livePrices]);
   const [watchlistIds, setWatchlistIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('nest_mobile_watchlist_v1');
@@ -159,16 +169,28 @@ export function MobileWalletShell() {
     []
   );
 
+  useEffect(() => {
+    if (cloudWatchlistIds) setWatchlistIds(cloudWatchlistIds);
+  }, [cloudWatchlistIds]);
+
+  useEffect(() => {
+    if (cloudAlertCoinIds) setAlertCoinIds(cloudAlertCoinIds);
+  }, [cloudAlertCoinIds]);
+
   const handleToggleWatchlist = (coinId: string) => {
-    setWatchlistIds((prev) =>
-      prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]
-    );
+    setWatchlistIds((prev) => {
+      const next = prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId];
+      syncMobileWatchlist(next);
+      return next;
+    });
   };
 
   const handleToggleCoinAlert = (coinId: string) => {
-    setAlertCoinIds((prev) =>
-      prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]
-    );
+    setAlertCoinIds((prev) => {
+      const next = prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId];
+      syncMobileAlerts(next);
+      return next;
+    });
   };
 
   const handleSelectCoin = (coin: MobileCoinItem) => {
@@ -603,8 +625,13 @@ export function MobileWalletShell() {
                   : hubState.account.domain}
               </p>
               <p className="text-[11px] ink-muted mt-1">
-                Simulated local auth · No live signing or keys
+                {user
+                  ? `${cloudStatus === 'synced' ? 'Synced to cloud' : cloudStatus === 'syncing' ? 'Syncing cloud...' : cloudStatus === 'error' ? 'Cloud sync issue · local copy active' : 'Connected with Google'}`
+                  : 'Simulated local auth · No live signing or keys'}
               </p>
+              {authError && (
+                <p className="text-[11px] text-rose-600 dark:text-[#FF7A7A] mt-1">{authError}</p>
+              )}
             </div>
             <button
               type="button"
@@ -625,23 +652,64 @@ export function MobileWalletShell() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={toggleSignedIn}
-            className="w-full py-2.5 px-3 rounded-xl glass-btn text-xs font-medium inline-flex items-center justify-center gap-1.5"
-          >
-            {hubState.account.signedIn ? (
-              <>
+          <div className="flex flex-col gap-2">
+            {user ? (
+              <button
+                type="button"
+                onClick={() => void signOutUser()}
+                className="w-full py-2.5 px-3 rounded-xl glass-btn text-xs font-medium inline-flex items-center justify-center gap-1.5"
+              >
                 <LogOut className="w-3.5 h-3.5" />
-                <span>Pause editing</span>
-              </>
+                <span>Sign out ({user.email || 'Google'})</span>
+              </button>
             ) : (
               <>
-                <LogIn className="w-3.5 h-3.5 text-emerald-600 dark:text-[#10B981]" />
-                <span>Resume preview</span>
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={() => void signInWithGoogle()}
+                  className="w-full py-2.5 px-3 rounded-xl btn-primary-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSignedIn}
+                  className="w-full py-2.5 px-3 rounded-xl glass-btn text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                >
+                  {hubState.account.signedIn ? (
+                    <>
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Pause editing</span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-3.5 h-3.5 text-emerald-600 dark:text-[#10B981]" />
+                      <span>Resume preview</span>
+                    </>
+                  )}
+                </button>
               </>
             )}
-          </button>
+            <button
+              type="button"
+              disabled={marketMeta.isRefreshing}
+              onClick={() => void refreshMarketPrices()}
+              className="w-full py-2 px-3 rounded-xl glass-recessed text-[11px] ink-secondary inline-flex items-center justify-between gap-2 disabled:opacity-60"
+            >
+              <span>
+                {marketMeta.source === 'coingecko-live'
+                  ? 'Live market prices'
+                  : marketMeta.source === 'cache-stale'
+                    ? 'Cached market prices'
+                    : 'Snapshot prices'}
+              </span>
+              <span className="font-mono text-[#1A6BFF]">
+                {marketMeta.isRefreshing ? 'Refreshing…' : 'Refresh'}
+              </span>
+            </button>
+          </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <button

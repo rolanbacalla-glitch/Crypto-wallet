@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BUCKET_META,
   BUCKET_ORDER,
@@ -7,6 +7,19 @@ import {
   formatGbp,
   getRubricTotal,
 } from '../data/initialInvestorHubData';
+import {
+  deleteBriefCloud,
+  loadOrSeedCloudWorkspace,
+  saveAuditCloud,
+  saveBriefCloud,
+  saveHoldingCloud,
+  updateAuditStatusCloud,
+  updateMobileListsCloud,
+  updateRolePromptCloud,
+  updateSignalCheckCloud,
+  updateSignalReadingCloud,
+  updateThresholdsCloud,
+} from '../lib/investorFirestore';
 import type {
   AuditEntryStatus,
   AuditLogEntry,
@@ -19,7 +32,10 @@ import type {
   ThresholdRules,
   WorkspaceMode,
 } from '../types/investorHub';
+import { useAuth } from './AuthContext';
 import { useWallet } from './WalletContext';
+
+export type CloudSyncStatus = 'local' | 'syncing' | 'synced' | 'error';
 
 const INVESTOR_STORAGE_KEY = 'crypto_investor_hub_v1';
 const WORKSPACE_STORAGE_KEY = 'nest_active_workspace_v1';
@@ -75,6 +91,11 @@ interface InvestorHubContextValue {
   resetToBaseline: () => void;
   exportJsonBackup: () => void;
   exportMarkdownBackup: () => void;
+  cloudStatus: CloudSyncStatus;
+  cloudWatchlistIds: string[] | null;
+  cloudAlertCoinIds: string[] | null;
+  syncMobileWatchlist: (ids: string[]) => void;
+  syncMobileAlerts: (ids: string[]) => void;
 }
 
 const InvestorHubContext = createContext<InvestorHubContextValue | null>(null);
@@ -146,12 +167,111 @@ function downloadFile(filename: string, content: string, mimeType: string) {
 
 export function InvestorHubProvider({ children }: { children: React.ReactNode }) {
   const { addToast } = useWallet();
+  const { user, authReady } = useAuth();
   const [workspace, setWorkspaceState] = useState<WorkspaceMode>(loadWorkspace);
   const [investorTab, setInvestorTab] = useState<InvestorTab>('portfolio');
   const [theme, setThemeState] = useState<ThemeMode>(loadTheme);
   const [state, setState] = useState<InvestorHubState>(loadInvestorState);
   const [mandateDrawerOpen, setMandateDrawerOpen] = useState(false);
   const [addBriefModalOpen, setAddBriefModalOpen] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>('local');
+  const [cloudWatchlistIds, setCloudWatchlistIds] = useState<string[] | null>(null);
+  const [cloudAlertCoinIds, setCloudAlertCoinIds] = useState<string[] | null>(null);
+
+  const syncedUidRef = useRef<string | null>(null);
+  const debounceTimersRef = useRef<Map<string, number>>(new Map());
+  const stateRef = useRef<InvestorHubState>(state);
+  stateRef.current = state;
+
+  const scheduleCloudWrite = useCallback((key: string, fn: () => Promise<void>, delayMs = 1100) => {
+    const prevTimer = debounceTimersRef.current.get(key);
+    if (prevTimer) window.clearTimeout(prevTimer);
+    const nextTimer = window.setTimeout(() => {
+      debounceTimersRef.current.delete(key);
+      void fn().catch((err) => {
+        console.error(`Cloud sync error (${key}):`, err);
+        setCloudStatus('error');
+      });
+    }, delayMs);
+    debounceTimersRef.current.set(key, nextTimer);
+  }, []);
+
+  useEffect(() => {
+    const timers = debounceTimersRef.current;
+    return () => {
+      for (const id of timers.values()) {
+        window.clearTimeout(id);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  // Load or seed per-user Firestore workspace when Firebase Auth resolves
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user) {
+      syncedUidRef.current = null;
+      setCloudStatus('local');
+      setCloudWatchlistIds(null);
+      setCloudAlertCoinIds(null);
+      return;
+    }
+    if (!user.emailVerified) {
+      setCloudStatus('local');
+      return;
+    }
+    if (syncedUidRef.current === user.uid) return;
+    syncedUidRef.current = user.uid;
+
+    let cancelled = false;
+    setCloudStatus('syncing');
+
+    let initialWatch: string[] = ['coin-trx', 'coin-eth', 'coin-dot', 'coin-btc', 'coin-sol'];
+    let initialAlerts: string[] = [];
+    try {
+      const w = localStorage.getItem('nest_mobile_watchlist_v1');
+      if (w) {
+        const parsed = JSON.parse(w);
+        if (Array.isArray(parsed)) initialWatch = parsed.filter((x): x is string => typeof x === 'string');
+      }
+      const a = localStorage.getItem('nest_mobile_alerts_v1');
+      if (a) {
+        const parsed = JSON.parse(a);
+        if (Array.isArray(parsed)) initialAlerts = parsed.filter((x): x is string => typeof x === 'string');
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    void loadOrSeedCloudWorkspace(user, stateRef.current, initialWatch, initialAlerts)
+      .then((loaded) => {
+        if (cancelled) return;
+        setState(loaded.state);
+        setCloudWatchlistIds(loaded.watchlistIds);
+        setCloudAlertCoinIds(loaded.alertCoinIds);
+        setCloudStatus('synced');
+        addToast({
+          tone: 'success',
+          title: loaded.seeded ? 'Workspace backed up to cloud' : 'Cloud workspace synced',
+          detail: user.email || 'Signed in with Google',
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error('Cloud workspace load failed:', err);
+        setCloudStatus('error');
+        syncedUidRef.current = null;
+        addToast({
+          tone: 'warning',
+          title: 'Cloud sync unavailable',
+          detail: 'Continuing in local browser mode.',
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [addToast, authReady, user]);
 
   // Sync `.dark` class on <html> cleanly without CSS inversion hacks
   useEffect(() => {
@@ -193,16 +313,26 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
     setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
-  const updateHolding = useCallback((id: string, partial: Partial<InvestorHolding>) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      holdings: prev.holdings.map((h) =>
-        h.id === id ? { ...h, ...partial, updatedAt: now } : h
-      ),
-    }));
-  }, []);
+  const updateHolding = useCallback(
+    (id: string, partial: Partial<InvestorHolding>) => {
+      const now = new Date().toISOString();
+      setState((prev) => {
+        const nextHoldings = prev.holdings.map((h) =>
+          h.id === id ? { ...h, ...partial, updatedAt: now } : h
+        );
+        const updated = nextHoldings.find((h) => h.id === id);
+        if (updated && user?.emailVerified && syncedUidRef.current === user.uid) {
+          scheduleCloudWrite(`holding-${id}`, () => saveHoldingCloud(user.uid, updated));
+        }
+        return {
+          ...prev,
+          lastUpdatedAt: now,
+          holdings: nextHoldings,
+        };
+      });
+    },
+    [scheduleCloudWrite, user]
+  );
 
   const addBrief = useCallback(
     (brief: Omit<DailyBrief, 'id' | 'createdAt'>) => {
@@ -217,13 +347,19 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
         lastUpdatedAt: now,
         briefs: [created, ...prev.briefs],
       }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        void saveBriefCloud(user.uid, created).catch((err) => {
+          console.error('saveBriefCloud error:', err);
+          setCloudStatus('error');
+        });
+      }
       addToast({
         tone: 'success',
         title: 'Daily brief added',
         detail: `${brief.date} · ${brief.headline}`,
       });
     },
-    [addToast]
+    [addToast, user]
   );
 
   const deleteBrief = useCallback(
@@ -234,12 +370,18 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
         lastUpdatedAt: now,
         briefs: prev.briefs.filter((b) => b.id !== id),
       }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        void deleteBriefCloud(user.uid, id).catch((err) => {
+          console.error('deleteBriefCloud error:', err);
+          setCloudStatus('error');
+        });
+      }
       addToast({
         tone: 'info',
         title: 'Brief removed from feed',
       });
     },
-    [addToast]
+    [addToast, user]
   );
 
   const addAuditEntry = useCallback(
@@ -255,6 +397,12 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
         lastUpdatedAt: now,
         auditLogs: [created, ...prev.auditLogs],
       }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        void saveAuditCloud(user.uid, created).catch((err) => {
+          console.error('saveAuditCloud error:', err);
+          setCloudStatus('error');
+        });
+      }
       const totalScore = getRubricTotal(entry.rubric);
       addToast({
         tone: totalScore >= state.thresholds.minAuditScore ? 'success' : 'warning',
@@ -262,65 +410,112 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
         detail: entry.assetAction,
       });
     },
-    [addToast, state.thresholds.minAuditScore]
+    [addToast, state.thresholds.minAuditScore, user]
   );
 
-  const updateAuditStatus = useCallback((id: string, status: AuditEntryStatus) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      auditLogs: prev.auditLogs.map((item) =>
-        item.id === id ? { ...item, status } : item
-      ),
-    }));
-  }, []);
+  const updateAuditStatus = useCallback(
+    (id: string, status: AuditEntryStatus) => {
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        lastUpdatedAt: now,
+        auditLogs: prev.auditLogs.map((item) =>
+          item.id === id ? { ...item, status } : item
+        ),
+      }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        void updateAuditStatusCloud(user.uid, id, status).catch((err) => {
+          console.error('updateAuditStatusCloud error:', err);
+          setCloudStatus('error');
+        });
+      }
+    },
+    [user]
+  );
 
-  const toggleSignalChecked = useCallback((id: string) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      signals: prev.signals.map((sig) =>
-        sig.id === id
-          ? {
-              ...sig,
-              checkedToday: !sig.checkedToday,
-              lastCheckedAt: !sig.checkedToday ? now : sig.lastCheckedAt,
+  const toggleSignalChecked = useCallback(
+    (id: string) => {
+      const now = new Date().toISOString();
+      setState((prev) => {
+        const nextSignals = prev.signals.map((sig) =>
+          sig.id === id
+            ? {
+                ...sig,
+                checkedToday: !sig.checkedToday,
+                lastCheckedAt: !sig.checkedToday ? now : sig.lastCheckedAt,
+              }
+            : sig
+        );
+        const target = nextSignals.find((s) => s.id === id);
+        if (target && user?.emailVerified && syncedUidRef.current === user.uid) {
+          void updateSignalCheckCloud(user.uid, id, target.checkedToday, target.lastCheckedAt).catch(
+            (err) => {
+              console.error('updateSignalCheckCloud error:', err);
+              setCloudStatus('error');
             }
-          : sig
-      ),
-    }));
-  }, []);
+          );
+        }
+        return {
+          ...prev,
+          lastUpdatedAt: now,
+          signals: nextSignals,
+        };
+      });
+    },
+    [user]
+  );
 
-  const updateSignalReading = useCallback((id: string, currentReading: string) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      signals: prev.signals.map((sig) =>
-        sig.id === id ? { ...sig, currentReading } : sig
-      ),
-    }));
-  }, []);
+  const updateSignalReading = useCallback(
+    (id: string, currentReading: string) => {
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        lastUpdatedAt: now,
+        signals: prev.signals.map((sig) =>
+          sig.id === id ? { ...sig, currentReading } : sig
+        ),
+      }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        scheduleCloudWrite(`signal-reading-${id}`, () =>
+          updateSignalReadingCloud(user.uid, id, currentReading)
+        );
+      }
+    },
+    [scheduleCloudWrite, user]
+  );
 
-  const updateThresholds = useCallback((partial: Partial<ThresholdRules>) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      thresholds: { ...prev.thresholds, ...partial },
-    }));
-  }, []);
+  const updateThresholds = useCallback(
+    (partial: Partial<ThresholdRules>) => {
+      const now = new Date().toISOString();
+      setState((prev) => {
+        const nextThresholds = { ...prev.thresholds, ...partial };
+        if (user?.emailVerified && syncedUidRef.current === user.uid) {
+          scheduleCloudWrite('thresholds', () => updateThresholdsCloud(user.uid, nextThresholds));
+        }
+        return {
+          ...prev,
+          lastUpdatedAt: now,
+          thresholds: nextThresholds,
+        };
+      });
+    },
+    [scheduleCloudWrite, user]
+  );
 
-  const updateRolePrompt = useCallback((text: string) => {
-    const now = new Date().toISOString();
-    setState((prev) => ({
-      ...prev,
-      lastUpdatedAt: now,
-      rolePromptText: text,
-    }));
-  }, []);
+  const updateRolePrompt = useCallback(
+    (text: string) => {
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        lastUpdatedAt: now,
+        rolePromptText: text,
+      }));
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        scheduleCloudWrite('rolePrompt', () => updateRolePromptCloud(user.uid, text));
+      }
+    },
+    [scheduleCloudWrite, user]
+  );
 
   const resetRolePrompt = useCallback(() => {
     const now = new Date().toISOString();
@@ -329,11 +524,38 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
       lastUpdatedAt: now,
       rolePromptText: DEFAULT_ROLE_PROMPT,
     }));
+    if (user?.emailVerified && syncedUidRef.current === user.uid) {
+      scheduleCloudWrite(
+        'rolePrompt',
+        () => updateRolePromptCloud(user.uid, DEFAULT_ROLE_PROMPT),
+        200
+      );
+    }
     addToast({
       tone: 'info',
       title: 'Role mandate reset to default',
     });
-  }, [addToast]);
+  }, [addToast, scheduleCloudWrite, user]);
+
+  const syncMobileWatchlist = useCallback(
+    (ids: string[]) => {
+      setCloudWatchlistIds(ids);
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        scheduleCloudWrite('watchlistIds', () => updateMobileListsCloud(user.uid, 'watchlistIds', ids));
+      }
+    },
+    [scheduleCloudWrite, user]
+  );
+
+  const syncMobileAlerts = useCallback(
+    (ids: string[]) => {
+      setCloudAlertCoinIds(ids);
+      if (user?.emailVerified && syncedUidRef.current === user.uid) {
+        scheduleCloudWrite('alertCoinIds', () => updateMobileListsCloud(user.uid, 'alertCoinIds', ids));
+      }
+    },
+    [scheduleCloudWrite, user]
+  );
 
   const toggleSignedIn = useCallback(() => {
     setState((prev) => {
@@ -535,6 +757,11 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
     resetToBaseline,
     exportJsonBackup,
     exportMarkdownBackup,
+    cloudStatus,
+    cloudWatchlistIds,
+    cloudAlertCoinIds,
+    syncMobileWatchlist,
+    syncMobileAlerts,
   };
 
   return <InvestorHubContext.Provider value={value}>{children}</InvestorHubContext.Provider>;

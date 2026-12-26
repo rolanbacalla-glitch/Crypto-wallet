@@ -5,7 +5,9 @@ import {
   INITIAL_SETTINGS,
   INITIAL_TRANSACTIONS,
   NETWORKS,
+  setLiveFxRates,
 } from '../data/initialWalletData';
+import type { LivePriceMap } from '../data/mobileMarketData';
 import { generateTxHash } from '../engine/simulator';
 import type {
   ActionDrawerTab,
@@ -72,6 +74,13 @@ interface WalletContextValue {
   toasts: ToastItem[];
   addToast: (toast: Omit<ToastItem, 'id'>) => void;
   dismissToast: (id: string) => void;
+  livePrices: LivePriceMap;
+  marketMeta: {
+    source: 'coingecko-live' | 'cache-stale' | 'snapshot';
+    fetchedAt: string | null;
+    isRefreshing: boolean;
+  };
+  refreshMarketPrices: () => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null);
@@ -121,6 +130,58 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   });
   const [inspectedTransaction, setInspectedTransaction] = useState<TransactionRecord | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [livePrices, setLivePrices] = useState<LivePriceMap>({});
+  const [marketMeta, setMarketMeta] = useState<{
+    source: 'coingecko-live' | 'cache-stale' | 'snapshot';
+    fetchedAt: string | null;
+    isRefreshing: boolean;
+  }>({
+    source: 'snapshot',
+    fetchedAt: null,
+    isRefreshing: false,
+  });
+
+  const refreshMarketPrices = useCallback(async () => {
+    setMarketMeta((prev) => ({ ...prev, isRefreshing: true }));
+    try {
+      const res = await fetch('/api/market/prices', { headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        setMarketMeta((prev) => ({ ...prev, isRefreshing: false }));
+        return;
+      }
+      const data = (await res.json()) as {
+        source?: 'coingecko-live' | 'cache-stale' | 'unavailable';
+        fetchedAt?: string;
+        prices?: LivePriceMap;
+        fxRates?: { GBP?: number; EUR?: number };
+      };
+      if (data.fxRates) {
+        setLiveFxRates(data.fxRates);
+      }
+      if (data.prices && Object.keys(data.prices).length > 0) {
+        setLivePrices(data.prices);
+        setMarketMeta({
+          source: data.source === 'cache-stale' ? 'cache-stale' : 'coingecko-live',
+          fetchedAt: data.fetchedAt || new Date().toISOString(),
+          isRefreshing: false,
+        });
+      } else {
+        setMarketMeta((prev) => ({ ...prev, isRefreshing: false }));
+      }
+    } catch {
+      setMarketMeta((prev) => ({ ...prev, isRefreshing: false }));
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshMarketPrices();
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshMarketPrices();
+      }
+    }, 120_000);
+    return () => window.clearInterval(intervalId);
+  }, [refreshMarketPrices]);
 
   useEffect(() => {
     try {
@@ -413,11 +474,23 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     });
   }, [addToast, persisted.mode]);
 
+  const liveAssets = useMemo(() => {
+    return persisted.assets.map((asset) => {
+      const live = livePrices[asset.symbol];
+      if (!live || !Number.isFinite(live.usd) || live.usd <= 0) return asset;
+      return {
+        ...asset,
+        priceUsd: live.usd,
+        change24hPct: Number.isFinite(live.change24hPct) ? live.change24hPct : asset.change24hPct,
+      };
+    });
+  }, [livePrices, persisted.assets]);
+
   const metrics = useMemo(() => {
     let totalPortfolioUsd = 0;
     let weightedChangeUsd = 0;
 
-    for (const asset of persisted.assets) {
+    for (const asset of liveAssets) {
       const value = asset.balance * asset.priceUsd;
       totalPortfolioUsd += value;
       weightedChangeUsd += value * (asset.change24hPct / 100);
@@ -444,7 +517,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       atRiskApprovalsCount,
       blockedThreatsCount,
     };
-  }, [persisted.approvals, persisted.assets, persisted.transactions]);
+  }, [liveAssets, persisted.approvals, persisted.transactions]);
 
   const value: WalletContextValue = {
     mode: persisted.mode,
@@ -454,7 +527,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     isLocked,
     lockVault: () => setIsLocked(true),
     unlockVault: () => setIsLocked(false),
-    assets: persisted.assets,
+    assets: liveAssets,
     transactions: persisted.transactions,
     approvals: persisted.approvals,
     settings: persisted.settings,
@@ -475,6 +548,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     toasts,
     addToast,
     dismissToast,
+    livePrices,
+    marketMeta,
+    refreshMarketPrices,
   };
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;

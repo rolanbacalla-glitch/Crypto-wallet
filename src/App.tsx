@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   ClipboardCheck,
+  Cloud,
   Copy,
   FileJson,
   FileText,
@@ -18,6 +19,7 @@ import {
   PieChart,
   Plus,
   Radar,
+  RefreshCw,
   Settings,
   Shield,
   ShieldCheck,
@@ -41,6 +43,8 @@ import { PortfolioThesisView } from './components/investor/PortfolioThesisView';
 import { RoleMandateSheet } from './components/investor/RoleMandateSheet';
 import { WatchlistMandateView } from './components/investor/WatchlistMandateView';
 import { MobileWalletShell } from './components/mobile/MobileWalletShell';
+import { FirebaseErrorBoundary } from './components/FirebaseErrorBoundary';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { InvestorHubProvider, useInvestorHub } from './context/InvestorHubContext';
 import { useWallet, WalletProvider } from './context/WalletContext';
 import { shortenAddress } from './data/initialWalletData';
@@ -180,6 +184,14 @@ function VaultLockScreen() {
 
 function WorkspaceShell() {
   const {
+    user,
+    isSigningIn,
+    signInWithGoogle,
+    signOutUser,
+    authError,
+  } = useAuth();
+
+  const {
     mode,
     activeTab,
     setActiveTab,
@@ -191,6 +203,8 @@ function WorkspaceShell() {
     inspectedTransaction,
     closeTransactionDetail,
     addToast,
+    marketMeta,
+    refreshMarketPrices,
   } = useWallet();
 
   const {
@@ -207,6 +221,7 @@ function WorkspaceShell() {
     toggleSignedIn,
     exportJsonBackup,
     exportMarkdownBackup,
+    cloudStatus,
   } = useInvestorHub();
 
   const prefersReducedMotion = useReducedMotion();
@@ -546,6 +561,35 @@ function WorkspaceShell() {
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 type="button"
+                disabled={marketMeta.isRefreshing}
+                onClick={() => void refreshMarketPrices()}
+                title={
+                  marketMeta.fetchedAt
+                    ? `Market quotes updated ${new Date(marketMeta.fetchedAt).toLocaleTimeString()}`
+                    : 'Refresh live market quotes'
+                }
+                className="min-h-[40px] px-2.5 rounded-xl glass-btn hidden md:inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 focus-ring disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${
+                    marketMeta.isRefreshing
+                      ? 'animate-spin ink-secondary'
+                      : marketMeta.source === 'coingecko-live'
+                        ? 'text-emerald-600 dark:text-[#2DF5C6]'
+                        : 'text-amber-600 dark:text-[#FFB547]'
+                  }`}
+                />
+                <span>
+                  {marketMeta.source === 'coingecko-live'
+                    ? 'Live'
+                    : marketMeta.source === 'cache-stale'
+                      ? 'Cached'
+                      : 'Snapshot'}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={toggleTheme}
                 aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
                 title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
@@ -585,40 +629,78 @@ function WorkspaceShell() {
 
           {/* Main Workspace Canvas (bottom padded on mobile to clear sticky bottom tab bar) */}
           <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-8 py-5 md:py-8 pb-24 lg:pb-10 space-y-6">
-            {/* Google Account Profile Header (Investor Hub Scope: wallet.rolanbacalla.online) */}
+            {/* Account Profile Header (Investor Hub Scope) */}
             {workspace === 'investor' && (
               <section
-                aria-label="Local research profile header"
+                aria-label={user ? 'Signed-in account header' : 'Local research profile header'}
                 className="surface-panel px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-full bg-[#3B82F6] text-white font-display text-xs font-bold flex items-center justify-center shrink-0">
-                    {hubState.account.signedIn ? 'RB' : '?'}
+                    {user
+                      ? (user.displayName || user.email || 'U').slice(0, 2).toUpperCase()
+                      : hubState.account.signedIn
+                        ? 'RB'
+                        : '?'}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                       <span className="font-semibold ink-primary">
-                        {hubState.account.signedIn
-                          ? `${hubState.account.name} (Local preview)`
-                          : 'Read-only preview (editing paused)'}
+                        {user
+                          ? user.displayName || hubState.account.name
+                          : hubState.account.signedIn
+                            ? `${hubState.account.name} (Local preview)`
+                            : 'Read-only preview (editing paused)'}
                       </span>
-                      {hubState.account.signedIn && (
+                      {(user?.email || hubState.account.signedIn) && (
                         <>
                           <span className="ink-muted">·</span>
                           <span className="font-mono ink-secondary truncate">
-                            {hubState.account.email}
+                            {user?.email || hubState.account.email}
                           </span>
                         </>
                       )}
                       <span className="ink-muted">·</span>
                       <span className="font-mono text-[#3B82F6]">{hubState.account.domain}</span>
                     </div>
-                    <p className="text-[11px] ink-muted mt-0.5">
-                      Simulated local auth · No live signing or keys · Last updated{' '}
-                      <span className="font-mono tabular-nums ink-secondary">
-                        {new Date(hubState.lastUpdatedAt).toLocaleString()}
+                    <p className="text-[11px] ink-muted mt-0.5 flex flex-wrap items-center gap-1.5">
+                      {user ? (
+                        <>
+                          <Cloud
+                            className={`w-3 h-3 shrink-0 ${
+                              cloudStatus === 'synced'
+                                ? 'text-emerald-600 dark:text-[#2DF5C6]'
+                                : cloudStatus === 'error'
+                                  ? 'text-rose-600 dark:text-[#FF7A7A]'
+                                  : 'text-[#3B82F6]'
+                            }`}
+                          />
+                          <span>
+                            {cloudStatus === 'synced'
+                              ? 'Synced to cloud'
+                              : cloudStatus === 'syncing'
+                                ? 'Syncing with cloud…'
+                                : cloudStatus === 'error'
+                                  ? 'Cloud sync issue (local backup active)'
+                                  : 'Signed in with Google'}
+                          </span>
+                        </>
+                      ) : (
+                        <span>Simulated local auth · No live signing or keys</span>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Last updated{' '}
+                        <span className="font-mono tabular-nums ink-secondary">
+                          {new Date(hubState.lastUpdatedAt).toLocaleString()}
+                        </span>
                       </span>
                     </p>
+                    {authError && (
+                      <p className="text-[11px] text-rose-600 dark:text-[#FF7A7A] mt-0.5">
+                        {authError}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -639,23 +721,45 @@ function WorkspaceShell() {
                     <FileText className="w-3.5 h-3.5 text-[#10B981]" />
                     <span>Markdown</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={toggleSignedIn}
-                    className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium glass-btn inline-flex items-center gap-1.5 whitespace-nowrap focus-ring"
-                  >
-                    {hubState.account.signedIn ? (
-                      <>
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>Pause editing</span>
-                      </>
-                    ) : (
-                      <>
-                        <LogIn className="w-3.5 h-3.5 text-[#10B981]" />
-                        <span>Resume preview</span>
-                      </>
-                    )}
-                  </button>
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={() => void signOutUser()}
+                      className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium glass-btn inline-flex items-center gap-1.5 whitespace-nowrap focus-ring"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Sign out</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isSigningIn}
+                        onClick={() => void signInWithGoogle()}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold btn-primary-white inline-flex items-center gap-1.5 whitespace-nowrap focus-ring disabled:opacity-50"
+                      >
+                        <LogIn className="w-3.5 h-3.5" />
+                        <span>{isSigningIn ? 'Signing in…' : 'Sign in with Google'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleSignedIn}
+                        className="min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium glass-btn inline-flex items-center gap-1.5 whitespace-nowrap focus-ring"
+                      >
+                        {hubState.account.signedIn ? (
+                          <>
+                            <LogOut className="w-3.5 h-3.5" />
+                            <span>Pause editing</span>
+                          </>
+                        ) : (
+                          <>
+                            <LogIn className="w-3.5 h-3.5 text-[#10B981]" />
+                            <span>Resume preview</span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
                 </div>
               </section>
             )}
@@ -729,11 +833,15 @@ function WorkspaceShell() {
 
 export function App() {
   return (
-    <WalletProvider>
-      <InvestorHubProvider>
-        <WorkspaceShell />
-      </InvestorHubProvider>
-    </WalletProvider>
+    <FirebaseErrorBoundary>
+      <AuthProvider>
+        <WalletProvider>
+          <InvestorHubProvider>
+            <WorkspaceShell />
+          </InvestorHubProvider>
+        </WalletProvider>
+      </AuthProvider>
+    </FirebaseErrorBoundary>
   );
 }
 

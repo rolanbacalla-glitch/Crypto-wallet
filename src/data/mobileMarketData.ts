@@ -138,7 +138,17 @@ function buildTimeframeSeries(
   return out;
 }
 
-export function buildMobileCoins(assets: TokenAsset[]): MobileCoinItem[] {
+export interface LivePriceMap {
+  [symbol: string]: {
+    usd: number;
+    change24hPct: number;
+  };
+}
+
+export function buildMobileCoins(
+  assets: TokenAsset[],
+  livePrices?: LivePriceMap
+): MobileCoinItem[] {
   const ethAsset = assets.find((a) => a.symbol === 'ETH' && a.network === 'ethereum');
   const wbtcAsset = assets.find((a) => a.symbol === 'WBTC');
   const usdcAsset = assets.find((a) => a.symbol === 'USDC' && a.network === 'ethereum');
@@ -310,7 +320,12 @@ export function buildMobileCoins(assets: TokenAsset[]): MobileCoinItem[] {
   ];
 
   return rawList.map((item) => {
-    const candlesByTimeframe = buildTimeframeSeries(item.priceUsd, item.change24hPct, item.seed);
+    const live = livePrices?.[item.symbol];
+    const resolvedPrice =
+      live && Number.isFinite(live.usd) && live.usd > 0 ? live.usd : item.priceUsd;
+    const resolvedChange =
+      live && Number.isFinite(live.change24hPct) ? live.change24hPct : item.change24hPct;
+    const candlesByTimeframe = buildTimeframeSeries(resolvedPrice, resolvedChange, item.seed);
     const full = candlesByTimeframe.D.points;
     // Downsample to 20 points for crisp row sparkline
     const sparkline: number[] = [];
@@ -320,6 +335,8 @@ export function buildMobileCoins(assets: TokenAsset[]): MobileCoinItem[] {
     }
     return {
       ...item,
+      priceUsd: resolvedPrice,
+      change24hPct: resolvedChange,
       sparkline,
       candlesByTimeframe,
     };

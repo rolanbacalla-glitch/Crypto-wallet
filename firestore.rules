@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidThresholds(t) {
+      return t is map &&
+        t.keys().hasAll(['minStablecoinPct', 'maxBtcDriftPct', 'maxFundingRatePct', 'minAuditScore']) &&
+        t.keys().hasOnly(['minStablecoinPct', 'maxBtcDriftPct', 'maxFundingRatePct', 'minAuditScore']) &&
+        t.minStablecoinPct is number && t.minStablecoinPct >= 0 && t.minStablecoinPct <= 100 &&
+        t.maxBtcDriftPct is number && t.maxBtcDriftPct >= 0 && t.maxBtcDriftPct <= 100 &&
+        t.maxFundingRatePct is number && t.maxFundingRatePct >= 0 && t.maxFundingRatePct <= 10 &&
+        t.minAuditScore is number && t.minAuditScore >= 0 && t.minAuditScore <= 20;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'displayName', 'domain', 'rolePromptText',
+          'thresholds', 'watchlistIds', 'alertCoinIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'email', 'displayName', 'domain', 'rolePromptText',
+          'thresholds', 'watchlistIds', 'alertCoinIds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isStringBounded(data.email, 3, 254) &&
+        isStringBounded(data.displayName, 1, 120) &&
+        isStringBounded(data.domain, 0, 120) &&
+        isStringBounded(data.rolePromptText, 0, 12000) &&
+        isValidThresholds(data.thresholds) &&
+        isStringListBounded(data.watchlistIds, 40) &&
+        isStringListBounded(data.alertCoinIds, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBriefSections(s) {
+      return s is map &&
+        s.keys().hasAll(['macroLiquidity', 'onChainDefi', 'stablecoinsRwa', 'securityCustody']) &&
+        s.keys().hasOnly(['macroLiquidity', 'onChainDefi', 'stablecoinsRwa', 'securityCustody']) &&
+        isStringBounded(s.macroLiquidity, 0, 4000) &&
+        isStringBounded(s.onChainDefi, 0, 4000) &&
+        isStringBounded(s.stablecoinsRwa, 0, 4000) &&
+        isStringBounded(s.securityCustody, 0, 4000);
+    }
+
+    function isValidBearCase(b) {
+      return b is map &&
+        b.keys().hasAll(['biasesFlagged', 'bearCaseSummary', 'invalidationConditions']) &&
+        b.keys().hasOnly(['biasesFlagged', 'bearCaseSummary', 'invalidationConditions']) &&
+        isStringListBounded(b.biasesFlagged, 10) &&
+        isStringBounded(b.bearCaseSummary, 0, 4000) &&
+        isStringListBounded(b.invalidationConditions, 15);
+    }
+
+    function isValidDailyBrief(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'headline', 'regimeNote', 'source',
+          'focusTags', 'sections', 'bearCase', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'date', 'headline', 'regimeNote', 'source',
+          'focusTags', 'sections', 'bearCase', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isIsoDate(data.date) &&
+        isStringBounded(data.headline, 1, 200) &&
+        isStringBounded(data.regimeNote, 0, 200) &&
+        data.source in ['Seeded Baseline', 'Ollama 8AM Brief', 'Manual Note'] &&
+        isStringListBounded(data.focusTags, 10) &&
+        isValidBriefSections(data.sections) &&
+        isValidBearCase(data.bearCase) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRubric(r) {
+      return r is map &&
+        r.keys().hasAll(['thesisClarity', 'dataVerification', 'riskPositionSizing', 'biasBearCheck']) &&
+        r.keys().hasOnly(['thesisClarity', 'dataVerification', 'riskPositionSizing', 'biasBearCheck']) &&
+        r.thesisClarity is number && r.thesisClarity >= 0 && r.thesisClarity <= 5 &&
+        r.dataVerification is number && r.dataVerification >= 0 && r.dataVerification <= 5 &&
+        r.riskPositionSizing is number && r.riskPositionSizing >= 0 && r.riskPositionSizing <= 5 &&
+        r.biasBearCheck is number && r.biasBearCheck >= 0 && r.biasBearCheck <= 5;
+    }
+
+    function isValidAuditEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'assetAction', 'hypothesis', 'invalidationCondition',
+          'biasChecklist', 'rubric', 'humanSignOff', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'date', 'assetAction', 'hypothesis', 'invalidationCondition',
+          'biasChecklist', 'rubric', 'humanSignOff', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isIsoDate(data.date) &&
+        isStringBounded(data.assetAction, 1, 200) &&
+        isStringBounded(data.hypothesis, 0, 2000) &&
+        isStringBounded(data.invalidationCondition, 0, 2000) &&
+        isStringListBounded(data.biasChecklist, 12) &&
+        isValidRubric(data.rubric) &&
+        data.humanSignOff is bool &&
+        data.status in ['Active', 'Invalidated', 'Reviewed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHolding(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'symbol', 'name', 'custodyNote', 'bucketId',
+          'gbpAmount', 'thesis', 'targetHorizon', 'invalidationTrigger', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'symbol', 'name', 'custodyNote', 'bucketId',
+          'gbpAmount', 'thesis', 'targetHorizon', 'invalidationTrigger', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isStringBounded(data.symbol, 1, 16) &&
+        isStringBounded(data.name, 1, 80) &&
+        isStringBounded(data.custodyNote, 0, 120) &&
+        data.bucketId in ['core_sov', 'smart_contracts', 'stablecoin_reserve', 'asymmetric_bets'] &&
+        data.gbpAmount is number && data.gbpAmount >= 0 && data.gbpAmount <= 100000000 &&
+        isStringBounded(data.thesis, 0, 2000) &&
+        isStringBounded(data.targetHorizon, 0, 120) &&
+        isStringBounded(data.invalidationTrigger, 0, 2000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSignal(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'label', 'category', 'cadence', 'targetFocus',
+          'currentReading', 'checkedToday', 'lastCheckedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'label', 'category', 'cadence', 'targetFocus',
+          'currentReading', 'checkedToday', 'lastCheckedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == userId &&
+        data.ownerId == request.auth.uid &&
+        isStringBounded(data.label, 1, 160) &&
+        isStringBounded(data.category, 0, 80) &&
+        isStringBounded(data.cadence, 0, 80) &&
+        isStringBounded(data.targetFocus, 0, 400) &&
+        isStringBounded(data.currentReading, 0, 240) &&
+        data.checkedToday is bool &&
+        (data.lastCheckedAt == null || isStringBounded(data.lastCheckedAt, 1, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function hasWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ---- /users/{userId} (Private PII & Workspace Settings) ----
+    match /users/{userId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['rolePromptText', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['thresholds', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['watchlistIds', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['alertCoinIds', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'domain', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // ---- Daily Briefs ----
+      match /briefs/{briefId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(briefId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(briefId) &&
+          isValidDailyBrief(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (hasWorkspace(userId) || existsAfter(/databases/$(database)/documents/users/$(userId)));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(briefId) &&
+          isValidDailyBrief(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'headline', 'regimeNote', 'source', 'focusTags', 'sections', 'bearCase', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(briefId);
+      }
+
+      // ---- 20-Point Decision Audit Logs ----
+      match /auditLogs/{entryId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidAuditEntry(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (hasWorkspace(userId) || existsAfter(/databases/$(database)/documents/users/$(userId)));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(entryId) &&
+          isValidAuditEntry(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'assetAction', 'hypothesis', 'invalidationCondition', 'biasChecklist', 'rubric', 'humanSignOff', 'status', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(entryId);
+      }
+
+      // ---- Portfolio Holdings & Theses ----
+      match /holdings/{holdingId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(holdingId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(holdingId) &&
+          isValidHolding(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (hasWorkspace(userId) || existsAfter(/databases/$(database)/documents/users/$(userId)));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(holdingId) &&
+          isValidHolding(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'symbol', 'name', 'custodyNote', 'bucketId', 'gbpAmount', 'thesis', 'targetHorizon', 'invalidationTrigger', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(holdingId);
+      }
+
+      // ---- Daily Signal Checklist ----
+      match /signals/{signalId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(signalId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(signalId) &&
+          isValidSignal(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (hasWorkspace(userId) || existsAfter(/databases/$(database)/documents/users/$(userId)));
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(signalId) &&
+          isValidSignal(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkedToday', 'lastCheckedAt', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['currentReading', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'label', 'category', 'cadence', 'targetFocus', 'currentReading', 'checkedToday', 'lastCheckedAt', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(signalId);
+      }
+    }
+  }
+}

@@ -59,6 +59,16 @@ export const CURRENCY_RATES: Record<CurrencyCode, { symbol: string; rate: number
   EUR: { symbol: '€', rate: 0.92 },
 };
 
+export function setLiveFxRates(fx?: { GBP?: number; EUR?: number }) {
+  if (!fx) return;
+  if (typeof fx.GBP === 'number' && Number.isFinite(fx.GBP) && fx.GBP > 0.2 && fx.GBP < 5) {
+    CURRENCY_RATES.GBP.rate = fx.GBP;
+  }
+  if (typeof fx.EUR === 'number' && Number.isFinite(fx.EUR) && fx.EUR > 0.2 && fx.EUR < 5) {
+    CURRENCY_RATES.EUR.rate = fx.EUR;
+  }
+}
+
 export const INITIAL_SETTINGS: VaultSettings = {
   currency: 'USD',
   dailySpendLimitUsd: 15000,

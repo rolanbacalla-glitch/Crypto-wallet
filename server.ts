@@ -15,21 +15,186 @@ const REQUEST_TIMEOUT_MS = 15_000;
 // In-memory sliding-window rate limiter per client IP for /api/explain-risk
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = Number(process.env.EXPLAIN_RISK_RATE_LIMIT || 15);
+const MARKET_RATE_LIMIT_MAX = Number(process.env.MARKET_RATE_LIMIT || 60);
+const MARKET_CACHE_TTL_MS = 60_000;
+const MARKET_STALE_MAX_MS = 24 * 60 * 60 * 1000;
+const MARKET_TIMEOUT_MS = 8_000;
+
 const ipRequestLog = new Map<string, number[]>();
+const marketIpLog = new Map<string, number[]>();
 
 // Periodically prune stale IP entries to keep memory bounded
 const pruneTimer = setInterval(() => {
   const cutoff = Date.now() - RATE_LIMIT_WINDOW_MS;
-  for (const [ip, timestamps] of ipRequestLog.entries()) {
-    const active = timestamps.filter((t) => t > cutoff);
-    if (active.length === 0) {
-      ipRequestLog.delete(ip);
-    } else {
-      ipRequestLog.set(ip, active);
+  for (const map of [ipRequestLog, marketIpLog]) {
+    for (const [ip, timestamps] of map.entries()) {
+      const active = timestamps.filter((t) => t > cutoff);
+      if (active.length === 0) {
+        map.delete(ip);
+      } else {
+        map.set(ip, active);
+      }
     }
   }
 }, RATE_LIMIT_WINDOW_MS);
 pruneTimer.unref?.();
+
+// Fixed allowlisted CoinGecko endpoint (no user-supplied URLs)
+const COINGECKO_ASSET_MAP: Record<string, string> = {
+  bitcoin: 'BTC',
+  ethereum: 'ETH',
+  solana: 'SOL',
+  'usd-coin': 'USDC',
+  tether: 'USDT',
+  chainlink: 'LINK',
+  tron: 'TRX',
+  polkadot: 'DOT',
+  'rocket-pool-eth': 'rETH',
+  'wrapped-bitcoin': 'WBTC',
+  arbitrum: 'ARB',
+  uniswap: 'UNI',
+  binancecoin: 'BNB',
+};
+
+const COINGECKO_URL =
+  'https://api.coingecko.com/api/v3/simple/price?' +
+  new URLSearchParams({
+    ids: Object.keys(COINGECKO_ASSET_MAP).join(','),
+    vs_currencies: 'usd,gbp,eur',
+    include_24hr_change: 'true',
+  }).toString();
+
+export interface MarketPriceQuote {
+  usd: number;
+  change24hPct: number;
+}
+
+export interface MarketPricesPayload {
+  source: 'coingecko-live' | 'cache-stale' | 'unavailable';
+  fetchedAt: string;
+  stale: boolean;
+  prices: Record<string, MarketPriceQuote>;
+  fxRates: {
+    USD: 1;
+    GBP: number;
+    EUR: number;
+  };
+}
+
+let cachedMarketPayload: MarketPricesPayload | null = null;
+let cachedMarketAtMs = 0;
+let inFlightMarketFetch: Promise<MarketPricesPayload> | null = null;
+
+function isPositiveFinite(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0;
+}
+
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+async function fetchLiveMarketPrices(): Promise<MarketPricesPayload> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), MARKET_TIMEOUT_MS);
+
+  try {
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      'User-Agent': 'nest-wallet-server/1.0',
+    };
+    const cgKey = process.env.COINGECKO_API_KEY?.trim();
+    if (cgKey) {
+      headers['x-cg-demo-api-key'] = cgKey;
+    }
+
+    const response = await fetch(COINGECKO_URL, {
+      method: 'GET',
+      headers,
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`CoinGecko responded with HTTP ${response.status}`);
+    }
+
+    const json = (await response.json()) as Record<string, Record<string, unknown>>;
+    const prices: Record<string, MarketPriceQuote> = {};
+    let gbpRatio: number | null = null;
+    let eurRatio: number | null = null;
+
+    for (const [cgId, symbol] of Object.entries(COINGECKO_ASSET_MAP)) {
+      const entry = json?.[cgId];
+      if (!entry || typeof entry !== 'object') continue;
+      if (isPositiveFinite(entry.usd)) {
+        prices[symbol] = {
+          usd: entry.usd,
+          change24hPct: isFiniteNum(entry.usd_24h_change) ? entry.usd_24h_change : 0,
+        };
+        if (
+          gbpRatio === null &&
+          (cgId === 'bitcoin' || cgId === 'ethereum' || cgId === 'usd-coin') &&
+          isPositiveFinite(entry.gbp) &&
+          isPositiveFinite(entry.eur)
+        ) {
+          gbpRatio = entry.gbp / entry.usd;
+          eurRatio = entry.eur / entry.usd;
+        }
+      }
+    }
+
+    if (Object.keys(prices).length === 0) {
+      throw new Error('CoinGecko returned no usable quotes');
+    }
+
+    const payload: MarketPricesPayload = {
+      source: 'coingecko-live',
+      fetchedAt: new Date().toISOString(),
+      stale: false,
+      prices,
+      fxRates: {
+        USD: 1,
+        GBP: gbpRatio && gbpRatio > 0.2 && gbpRatio < 5 ? Number(gbpRatio.toFixed(4)) : 0.79,
+        EUR: eurRatio && eurRatio > 0.2 && eurRatio < 5 ? Number(eurRatio.toFixed(4)) : 0.92,
+      },
+    };
+    cachedMarketPayload = payload;
+    cachedMarketAtMs = Date.now();
+    return payload;
+  } catch (err) {
+    console.warn(
+      '[api/market/prices] Upstream fetch failed:',
+      err instanceof Error ? err.message : String(err)
+    );
+    if (cachedMarketPayload && Date.now() - cachedMarketAtMs < MARKET_STALE_MAX_MS) {
+      return {
+        ...cachedMarketPayload,
+        source: 'cache-stale',
+        stale: true,
+      };
+    }
+    return {
+      source: 'unavailable',
+      fetchedAt: new Date().toISOString(),
+      stale: true,
+      prices: {},
+      fxRates: { USD: 1, GBP: 0.79, EUR: 0.92 },
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function getMarketPrices(): Promise<MarketPricesPayload> {
+  if (cachedMarketPayload && Date.now() - cachedMarketAtMs < MARKET_CACHE_TTL_MS) {
+    return cachedMarketPayload;
+  }
+  if (!inFlightMarketFetch) {
+    inFlightMarketFetch = fetchLiveMarketPrices().finally(() => {
+      inFlightMarketFetch = null;
+    });
+  }
+  return inFlightMarketFetch;
+}
 
 const ALLOWED_MODES = new Set(['guardian', 'sentinel']);
 const ALLOWED_TX_TYPES = new Set(['send', 'swap', 'revoke']);
@@ -160,22 +325,30 @@ function isOriginAllowed(req: Request): boolean {
   }
 }
 
-function checkRateLimit(req: Request): { allowed: boolean; retryAfterSec: number } {
+function checkWindowLimit(
+  map: Map<string, number[]>,
+  maxRequests: number,
+  req: Request
+): { allowed: boolean; retryAfterSec: number } {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
-  const recent = (ipRequestLog.get(ip) || []).filter((t) => t > cutoff);
+  const recent = (map.get(ip) || []).filter((t) => t > cutoff);
 
-  if (recent.length >= RATE_LIMIT_MAX_REQUESTS) {
+  if (recent.length >= maxRequests) {
     const oldest = recent[0] || now;
     const retryAfterSec = Math.max(1, Math.ceil((oldest + RATE_LIMIT_WINDOW_MS - now) / 1000));
-    ipRequestLog.set(ip, recent);
+    map.set(ip, recent);
     return { allowed: false, retryAfterSec };
   }
 
   recent.push(now);
-  ipRequestLog.set(ip, recent);
+  map.set(ip, recent);
   return { allowed: true, retryAfterSec: 0 };
+}
+
+function checkRateLimit(req: Request): { allowed: boolean; retryAfterSec: number } {
+  return checkWindowLimit(ipRequestLog, RATE_LIMIT_MAX_REQUESTS, req);
 }
 
 function getGeminiClient() {
@@ -223,6 +396,24 @@ async function createServer() {
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+  });
+
+  app.get('/api/market/prices', async (req: Request, res: Response) => {
+    const rate = checkWindowLimit(marketIpLog, MARKET_RATE_LIMIT_MAX, req);
+    if (!rate.allowed) {
+      res.setHeader('Retry-After', String(rate.retryAfterSec));
+      res.status(429).json({
+        error: `Too many market price requests. Retry in ${rate.retryAfterSec}s.`,
+      });
+      return;
+    }
+
+    const payload = await getMarketPrices();
+    res.setHeader(
+      'Cache-Control',
+      payload.source === 'coingecko-live' ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store'
+    );
+    res.status(payload.source === 'unavailable' ? 503 : 200).json(payload);
   });
 
   app.post('/api/explain-risk', async (req: Request, res: Response) => {

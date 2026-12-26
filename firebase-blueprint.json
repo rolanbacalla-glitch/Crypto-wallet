@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "User Workspace",
+      "description": "Private per-user investor workspace profile, preferences, thresholds, role mandate, and watchlist IDs. PII (email) is strictly isolated to the owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID owning this workspace."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Private owner email from Google Sign-In."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name shown inside the workspace."
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Workspace scope label."
+        },
+        "rolePromptText": {
+          "type": "string",
+          "maxLength": 12000,
+          "description": "Customizable research analyst mandate (role_prompt.txt)."
+        },
+        "thresholds": {
+          "type": "object",
+          "description": "Portfolio drift, stablecoin floor, funding, and audit score threshold rules."
+        },
+        "watchlistIds": {
+          "type": "array",
+          "description": "Bounded list (max 40) of watchlisted mobile coin IDs."
+        },
+        "alertCoinIds": {
+          "type": "array",
+          "description": "Bounded list (max 40) of coin IDs with alerts enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "displayName",
+        "domain",
+        "rolePromptText",
+        "thresholds",
+        "watchlistIds",
+        "alertCoinIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyBrief": {
+      "title": "Daily Brief",
+      "description": "Structured macro, on-chain, RWA, custody, and bear-case daily research brief owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "regimeNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "source": {
+          "type": "string",
+          "enum": ["Seeded Baseline", "Ollama 8AM Brief", "Manual Note"]
+        },
+        "focusTags": {
+          "type": "array",
+          "description": "Bounded list (max 10) of topic tags."
+        },
+        "sections": {
+          "type": "object",
+          "description": "Map with macroLiquidity, onChainDefi, stablecoinsRwa, securityCustody strings."
+        },
+        "bearCase": {
+          "type": "object",
+          "description": "Map with biasesFlagged (max 10), bearCaseSummary, invalidationConditions (max 15)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "headline",
+        "regimeNote",
+        "source",
+        "focusTags",
+        "sections",
+        "bearCase",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "Audit Log Entry",
+      "description": "20-point pre-trade process quality decision record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "assetAction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "hypothesis": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "invalidationCondition": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "biasChecklist": {
+          "type": "array",
+          "description": "Bounded list (max 12) of cognitive biases checked."
+        },
+        "rubric": {
+          "type": "object",
+          "description": "Four integer rubric dimensions (0-5)."
+        },
+        "humanSignOff": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Invalidated", "Reviewed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "assetAction",
+        "hypothesis",
+        "invalidationCondition",
+        "biasChecklist",
+        "rubric",
+        "humanSignOff",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvestorHolding": {
+      "title": "Investor Holding",
+      "description": "Target capital allocation thesis record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "custodyNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bucketId": {
+          "type": "string",
+          "enum": ["core_sov", "smart_contracts", "stablecoin_reserve", "asymmetric_bets"]
+        },
+        "gbpAmount": {
+          "type": "number"
+        },
+        "thesis": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "targetHorizon": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "invalidationTrigger": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "symbol",
+        "name",
+        "custodyNote",
+        "bucketId",
+        "gbpAmount",
+        "thesis",
+        "targetHorizon",
+        "invalidationTrigger",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SignalChecklistItem": {
+      "title": "Signal Checklist Item",
+      "description": "Daily macro, liquidity, derivatives, or custody signal tracker item owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "cadence": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "targetFocus": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "currentReading": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "checkedToday": {
+          "type": "boolean"
+        },
+        "lastCheckedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "category",
+        "cadence",
+        "targetFocus",
+        "currentReading",
+        "checkedToday",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private per-user workspace root document containing profile, email PII, role prompt, thresholds, and bounded watchlist/alert arrays."
+    },
+    "/users/{userId}/briefs/{briefId}": {
+      "schema": { "$ref": "#/entities/DailyBrief" },
+      "description": "Per-user daily research briefs subcollection."
+    },
+    "/users/{userId}/auditLogs/{entryId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Per-user 20-point decision audit and cognitive bias log entries."
+    },
+    "/users/{userId}/holdings/{holdingId}": {
+      "schema": { "$ref": "#/entities/InvestorHolding" },
+      "description": "Per-user portfolio allocation and thesis holdings."
+    },
+    "/users/{userId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/SignalChecklistItem" },
+      "description": "Per-user daily macro and custody signal checklist items."
+    }
+  }
+}
