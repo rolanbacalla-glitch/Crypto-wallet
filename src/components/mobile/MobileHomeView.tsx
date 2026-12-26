@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Bell, Search, User, X } from 'lucide-react';
+import { Bell, BookOpen, ChevronRight, Search, User, X } from 'lucide-react';
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { useWallet } from '../../context/WalletContext';
+import { formatGbp } from '../../data/initialInvestorHubData';
 import { formatFiat, formatFiatPrice } from '../../data/initialWalletData';
 import {
   MOBILE_EARN_POSITIONS,
@@ -18,6 +19,7 @@ interface MobileHomeViewProps {
   onSelectCoin: (coin: MobileCoinItem) => void;
   onOpenEarnings: () => void;
   onOpenWalletsList: () => void;
+  onOpenInvestorBriefs: () => void;
   onOpenProfileMenu: () => void;
   onOpenNotifications: () => void;
   onOpenSettings?: () => void;
@@ -73,12 +75,13 @@ export function MobileHomeView({
   onSelectCoin,
   onOpenEarnings,
   onOpenWalletsList,
+  onOpenInvestorBriefs,
   onOpenProfileMenu,
   onOpenNotifications,
   onOpenSettings,
 }: MobileHomeViewProps) {
   const { totalPortfolioUsd, change24hUsd, change24hPct, settings, atRiskApprovalsCount } = useWallet();
-  const { state: hubState, activeAlerts } = useInvestorHub();
+  const { state: hubState, activeAlerts, totalCapitalGbp } = useInvestorHub();
 
   const [listTab, setListTab] = useState<'watchlist' | 'all'>('watchlist');
   const [sortBy, setSortBy] = useState<WatchlistSort>('date_added');
@@ -267,6 +270,44 @@ export function MobileHomeView({
             <p className="text-[11px] text-slate-500 dark:text-[#63708E] mt-0.5">est. / mo · sim</p>
           </button>
         </div>
+
+        {/* Compact Investor Hub Brief & Thesis Health Card */}
+        <button
+          type="button"
+          onClick={onOpenInvestorBriefs}
+          className="mt-3 w-full text-left rounded-[18px] px-4 py-3 bg-white dark:bg-[#101933]/95 border border-slate-200/80 dark:border-[#1E2C52]/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_24px_-12px_rgba(0,0,0,0.55)] flex items-center justify-between gap-3 active:scale-[0.99] transition-transform focus-ring"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-[#3B82F6]/12 dark:bg-[#1A6BFF]/18 text-[#1A6BFF] flex items-center justify-center shrink-0">
+              <BookOpen className="w-4 h-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-[11px] font-medium">
+                <span className="text-[#1A6BFF]">Today&apos;s Brief</span>
+                <span className="text-slate-400 dark:text-[#5C698A]" aria-hidden="true">·</span>
+                <span
+                  className={
+                    activeAlerts.length > 0
+                      ? 'text-amber-700 dark:text-[#FFB547]'
+                      : 'text-emerald-700 dark:text-[#28C780]'
+                  }
+                >
+                  {activeAlerts.length > 0
+                    ? `${activeAlerts.length} thesis alert${activeAlerts.length > 1 ? 's' : ''}`
+                    : 'Thesis on target'}
+                </span>
+              </div>
+              <p className="text-[13px] font-medium text-slate-900 dark:text-white truncate mt-0.5">
+                {hubState.briefs[0]?.headline || 'Open Daily Briefs & Thesis Board'}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#667391] mt-0.5 tabular-nums truncate">
+                {formatGbp(totalCapitalGbp)} plan ·{' '}
+                {hubState.signals.filter((s) => s.checkedToday).length}/{hubState.signals.length} signals checked
+              </p>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#5B698C] shrink-0" />
+        </button>
       </section>
 
       {/* Elevated Sheet Container: Watchlist / All Coins */}

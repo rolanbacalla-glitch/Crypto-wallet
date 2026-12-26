@@ -48,6 +48,7 @@ export function AddBriefSheet() {
     setStablecoinsRwa(parsed.stablecoinsRwa);
     setSecurityCustody(parsed.securityCustody);
     setBearCaseSummary(parsed.bearCaseSummary);
+    setInvalidationText(parsed.invalidationConditions.join('\n'));
     setEntryMode('structured');
   };
 
@@ -92,10 +93,13 @@ export function AddBriefSheet() {
         bearCaseSummary:
           (finalParsed?.bearCaseSummary || bearCaseSummary).trim() ||
           'Explicitly test the opposite hypothesis before adjusting position weights.',
-        invalidationConditions: invalidationText
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean),
+        invalidationConditions: (() => {
+          const manual = invalidationText
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean);
+          return manual.length > 0 ? manual : finalParsed?.invalidationConditions || [];
+        })(),
       },
     });
 

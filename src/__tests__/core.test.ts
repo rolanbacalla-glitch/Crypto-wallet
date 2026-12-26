@@ -163,9 +163,39 @@ describe('parseDailyBriefMarkdown', () => {
   it('handles empty or unformatted text gracefully without throwing', () => {
     const empty = parseDailyBriefMarkdown('');
     expect(empty.headline).toBe('Ingested Daily Investor Brief');
+    expect(empty.invalidationConditions).toEqual([]);
 
     const plain = parseDailyBriefMarkdown('Quick plain note about BTC funding rates staying neutral today.');
     expect(plain.macroLiquidity).toContain('Quick plain note');
     expect(plain.onChainDefi).toContain('No separate On-Chain');
+    expect(plain.invalidationConditions).toEqual([]);
+  });
+
+  it('extracts invalidation triggers from dedicated headings and bear case prose', () => {
+    const withHeading = [
+      '# Macro Liquidity Brief',
+      '## Macro & Liquidity',
+      'Real yields stable.',
+      '## Bear Case & Bias Check',
+      'Watch out for Anchoring.',
+      '## Invalidation Triggers',
+      '- 5D BTC ETF net outflows exceed $400M.',
+      '- 8h perp funding climbs above 0.05%.',
+    ].join('\n');
+
+    expect(parseDailyBriefMarkdown(withHeading).invalidationConditions).toEqual([
+      '5D BTC ETF net outflows exceed $400M.',
+      '8h perp funding climbs above 0.05%.',
+    ]);
+
+    const inlineProse = [
+      '# Post-FOMC Check',
+      '## Bear Case & Bias Check',
+      'Watch out for Recency Bias after consecutive green ETF days. Invalidate bullish drift if 5D ETF flows flip below -$350M or 8h perp funding jumps above 0.05%.',
+    ].join('\n');
+
+    expect(parseDailyBriefMarkdown(inlineProse).invalidationConditions).toEqual([
+      'Invalidate bullish drift if 5D ETF flows flip below -$350M or 8h perp funding jumps above 0.05%.',
+    ]);
   });
 });

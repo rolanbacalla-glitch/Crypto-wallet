@@ -367,6 +367,7 @@ export function parseDailyBriefMarkdown(raw: string): {
   stablecoinsRwa: string;
   securityCustody: string;
   bearCaseSummary: string;
+  invalidationConditions: string[];
 } {
   const text = raw.trim();
   const lines = text.split(/\r?\n/);
@@ -382,10 +383,11 @@ export function parseDailyBriefMarkdown(raw: string): {
     const collected: string[] = [];
     for (const line of lines) {
       const trimmed = line.trim();
+      const isH1 = /^#\s+/.test(trimmed);
       const isHeading = /^#{1,4}\s+/.test(trimmed) || /^\d+\.\s+\*\*/.test(trimmed);
       if (isHeading) {
         if (capturing) break;
-        if (patterns.some((p) => p.test(trimmed))) {
+        if (!isH1 && patterns.some((p) => p.test(trimmed))) {
           capturing = true;
           const afterColon = trimmed.split(/:\s*(.+)/)[1];
           if (afterColon) collected.push(afterColon.replace(/^\*\*\s*/, '').trim());
@@ -396,6 +398,78 @@ export function parseDailyBriefMarkdown(raw: string): {
       }
     }
     return collected.join('\n').trim();
+  };
+
+  const cleanListPrefix = (value: string): string =>
+    value
+      .trim()
+      .replace(/^(?:[-*•]+|\d+[.)])\s+/, '')
+      .replace(/^\*\*(.+?)\*\*:\s*/, '$1: ')
+      .trim();
+
+  const extractInvalidationConditions = (bearSection: string): string[] => {
+    const dedicated = extractSection([/invalidation(?:\s+(?:triggers?|conditions?|rules?))?/i]);
+    const candidates: string[] = [];
+
+    if (dedicated) {
+      for (const rawLine of dedicated.split(/\r?\n/)) {
+        const cleaned = cleanListPrefix(rawLine);
+        if (cleaned.length >= 6) candidates.push(cleaned);
+      }
+    }
+
+    if (candidates.length === 0 && bearSection) {
+      const bearLines = bearSection.split(/\r?\n/);
+      let insideInlineList = false;
+
+      for (const rawLine of bearLines) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+          insideInlineList = false;
+          continue;
+        }
+        const isBullet = /^(?:[-*•]+|\d+[.)])\s+/.test(trimmed);
+        const inlineLabelMatch = trimmed.match(
+          /^(?:\*\*)?invalidation(?:\s+(?:triggers?|conditions?|rules?))?(?:\*\*)?\s*:\s*(.*)$/i
+        );
+
+        if (inlineLabelMatch) {
+          const rest = cleanListPrefix(inlineLabelMatch[1] || '');
+          if (rest.length >= 6) {
+            candidates.push(rest);
+          } else {
+            insideInlineList = true;
+          }
+          continue;
+        }
+
+        if (insideInlineList && isBullet) {
+          const cleaned = cleanListPrefix(trimmed);
+          if (cleaned.length >= 6) candidates.push(cleaned);
+          continue;
+        }
+
+        // Capture explicit "Invalidate ..." sentences inside Bear Case prose (preserving decimals like 0.05%)
+        if (/\binvalidat(?:e|ed|es|ion)\b/i.test(trimmed)) {
+          const cleaned = cleanListPrefix(trimmed);
+          const sentences = cleaned.split(/(?<=[.?!])\s+(?=[A-Z0-9])/);
+          const matched = sentences.filter((s) => /\binvalidat(?:e|ed|es|ion)\b/i.test(s));
+          for (const entry of matched.length > 0 ? matched : [cleaned]) {
+            const extracted = entry.trim();
+            if (extracted.length >= 6) candidates.push(extracted);
+          }
+        }
+      }
+    }
+
+    // Deduplicate while preserving order
+    const seen = new Set<string>();
+    return candidates.filter((item) => {
+      const key = item.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   };
 
   const macroLiquidity = extractSection([/macro/i, /liquidity/i]) || text.slice(0, 420);
@@ -411,6 +485,7 @@ export function parseDailyBriefMarkdown(raw: string): {
   const bearCaseSummary =
     extractSection([/bear\s*case/i, /bias/i, /invalidation/i]) ||
     'Review cognitive traps (anchoring, recency bias, FOMO) before reallocating capital.';
+  const invalidationConditions = extractInvalidationConditions(bearCaseSummary);
 
   return {
     headline,
@@ -419,5 +494,6 @@ export function parseDailyBriefMarkdown(raw: string): {
     stablecoinsRwa,
     securityCustody,
     bearCaseSummary,
+    invalidationConditions,
   };
 }
