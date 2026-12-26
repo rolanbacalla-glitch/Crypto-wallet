@@ -407,6 +407,21 @@ export function formatFiat(usdAmount: number, currency: CurrencyCode, compact = 
   })}`;
 }
 
+export function formatFiatPrice(usdAmount: number, currency: CurrencyCode): string {
+  const { symbol, rate } = CURRENCY_RATES[currency];
+  const converted = usdAmount * rate;
+  const abs = Math.abs(converted);
+  const sign = converted < 0 ? '-' : '';
+
+  if (abs < 1) {
+    return `${sign}${symbol}${abs.toFixed(5)}`;
+  }
+  return `${sign}${symbol}${abs.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export function formatTokenAmount(amount: number, maxDecimals = 4): string {
   if (Math.abs(amount) >= 1000) {
     return amount.toLocaleString('en-US', {

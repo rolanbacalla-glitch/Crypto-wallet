@@ -493,8 +493,8 @@ export const EARN_BAR_SERIES: Record<
       { pct: 82, projected: true, label: 'S' },
       { pct: 92, projected: true, label: 'O' },
     ],
-    monthlyGainUsd: 1534.6,
-    monthlyGainPct: 14.6,
-    caption: 'per month',
+    monthlyGainUsd: 18415.2,
+    monthlyGainPct: 89.4,
+    caption: 'per year (est.)',
   },
 };

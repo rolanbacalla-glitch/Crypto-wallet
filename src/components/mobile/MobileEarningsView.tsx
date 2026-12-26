@@ -214,7 +214,7 @@ export function MobileEarningsView({
                       setTimeframe(tf);
                       setSelectedBarIdx(null);
                     }}
-                    className={`min-w-[40px] h-7 px-3.5 rounded-full text-xs font-medium transition-colors focus-ring ${
+                    className={`min-w-[44px] h-11 px-3.5 rounded-full text-xs font-medium transition-colors focus-ring ${
                       active
                         ? 'bg-slate-900 text-white dark:bg-[#222F54] dark:text-white'
                         : 'text-slate-500 dark:text-[#667391] hover:text-slate-900 dark:hover:text-white'

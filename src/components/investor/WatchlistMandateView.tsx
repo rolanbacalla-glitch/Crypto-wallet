@@ -10,6 +10,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { useInvestorHub } from '../../context/InvestorHubContext';
+import { ConfirmButton } from '../ConfirmButton';
 
 export function WatchlistMandateView() {
   const {
@@ -45,7 +46,7 @@ export function WatchlistMandateView() {
               Verify macro, derivatives, stablecoin, and custody telemetry before updating portfolio weights.
             </p>
           </div>
-          <span className="font-mono tabular-nums text-xs font-medium text-[#10B981]">
+          <span className="font-mono tabular-nums text-xs font-medium text-emerald-700 dark:text-[#10B981]">
             {checkedCount} / {state.signals.length} checked today
           </span>
         </div>
@@ -141,17 +142,17 @@ export function WatchlistMandateView() {
               </div>
               <div className="flex items-center gap-2">
                 {stablePct < state.thresholds.minStablecoinPct ? (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#EF4444]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 dark:text-[#EF4444]">
                     <AlertTriangle className="w-3.5 h-3.5" />
                     <span>Flagged</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#10B981]">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-[#10B981]">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Healthy</span>
                   </span>
                 )}
-                <span className="font-mono tabular-nums text-sm font-bold text-[#F59E0B] w-11 text-right">
+                <span className="font-mono tabular-nums text-sm font-bold text-amber-700 dark:text-[#F59E0B] w-11 text-right">
                   {state.thresholds.minStablecoinPct}%
                 </span>
               </div>
@@ -182,7 +183,7 @@ export function WatchlistMandateView() {
                   Current BTC drift: <span className="font-mono tabular-nums font-medium">{btcDriftAbs.toFixed(1)}%</span> from 50% target
                 </p>
               </div>
-              <span className="font-mono tabular-nums text-sm font-bold text-[#3B82F6]">
+              <span className="font-mono tabular-nums text-sm font-bold text-blue-700 dark:text-[#3B82F6]">
                 ±{state.thresholds.maxBtcDriftPct}%
               </span>
             </div>
@@ -212,7 +213,7 @@ export function WatchlistMandateView() {
                   Calls scoring below this bar trigger a review reminder in the journal.
                 </p>
               </div>
-              <span className="font-mono tabular-nums text-sm font-bold text-[#10B981]">
+              <span className="font-mono tabular-nums text-sm font-bold text-emerald-700 dark:text-[#10B981]">
                 {state.thresholds.minAuditScore} / 20
               </span>
             </div>
@@ -290,14 +291,15 @@ export function WatchlistMandateView() {
                 <span>Export Markdown</span>
               </button>
             </div>
-            <button
-              type="button"
-              disabled={isSignedOut}
-              onClick={resetToBaseline}
-              className="w-full py-2 px-3 rounded-lg text-xs font-medium ink-secondary hover:text-[#EF4444] transition-colors disabled:opacity-45 focus-ring"
-            >
-              Reset Investor Hub to £10,000 baseline
-            </button>
+            <div className="pt-1 flex justify-center">
+              <ConfirmButton
+                label="Reset Investor Hub to £10,000 baseline"
+                confirmLabel="Confirm £10k reset"
+                disabled={isSignedOut}
+                onConfirm={resetToBaseline}
+                className="w-full py-2.5 px-3 rounded-lg text-xs font-medium ink-secondary hover:text-red-700 dark:hover:text-[#EF4444] transition-colors focus-ring"
+              />
+            </div>
           </div>
         </section>
       </div>

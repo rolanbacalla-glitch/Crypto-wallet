@@ -1,33 +1,32 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS base
-
-# Install all dependencies (including dev) for the Vite build
-FROM base AS deps
+# Reproducible dependency install using bun.lock (frozen lockfile)
+FROM oven/bun:1-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
-# Build the client bundle into /app/dist
-FROM base AS builder
+# Production-only dependencies from the same frozen lockfile
+FROM oven/bun:1-alpine AS prod-deps
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+# Build the client bundle into /app/dist and type-check client + server
+FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Optional build-time variable (set in Coolify as a build variable if needed)
-ARG VITE_ALCHEMY_RPC_URL
-ENV VITE_ALCHEMY_RPC_URL=$VITE_ALCHEMY_RPC_URL
 RUN npm run build
 
-# Production runtime: Express server + static dist
-FROM base AS runner
+# Production runtime: Node 22 + Express server + static dist
+FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY package.json package-lock.json* ./
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --no-audit --no-fund; fi \
-  && npm cache clean --force
-
+COPY package.json ./
+COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.ts ./server.ts
 

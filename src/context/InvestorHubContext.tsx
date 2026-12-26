@@ -341,9 +341,11 @@ export function InvestorHubProvider({ children }: { children: React.ReactNode })
       addToast({
         tone: 'info',
         title: nextSignedIn
-          ? `Signed in to ${prev.account.domain}`
-          : 'Research workspace signed out',
-        detail: nextSignedIn ? prev.account.email : 'Click Sign in with Google to resume local editing.',
+          ? 'Local preview session active'
+          : 'Research workspace locked to read-only',
+        detail: nextSignedIn
+          ? `Simulated profile: ${prev.account.email} (no external OAuth).`
+          : 'Switch back to local preview mode to resume editing.',
       });
       return {
         ...prev,

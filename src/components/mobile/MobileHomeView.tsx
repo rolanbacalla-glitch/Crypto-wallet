@@ -2,8 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Bell, Search, User, X } from 'lucide-react';
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { useWallet } from '../../context/WalletContext';
-import { formatFiat } from '../../data/initialWalletData';
-import type { MobileCoinItem, WatchlistSort } from '../../data/mobileMarketData';
+import { formatFiat, formatFiatPrice } from '../../data/initialWalletData';
+import {
+  MOBILE_EARN_POSITIONS,
+  type MobileCoinItem,
+  type WatchlistSort,
+} from '../../data/mobileMarketData';
 import { AppFooter } from '../AppFooter';
 import { MobileCoinBadge } from './MobileCoinBadge';
 
@@ -85,8 +89,20 @@ export function MobileHomeView({
   const firstName = fullNameParts[0] || 'Rolan';
   const lastName = fullNameParts.slice(1).join(' ') || 'Bacalla';
 
-  const walletsLiquidUsd = Math.max(0, totalPortfolioUsd - earningsTotalUsd);
   const hasAlerts = activeAlerts.length > 0 || atRiskApprovalsCount > 0;
+
+  const earnMetrics = useMemo(() => {
+    const monthlyUsd = MOBILE_EARN_POSITIONS.reduce(
+      (sum, pos) => sum + (pos.valueUsd * (pos.aprPct / 100)) / 12,
+      0
+    );
+    const totalVal = MOBILE_EARN_POSITIONS.reduce((sum, pos) => sum + pos.valueUsd, 0);
+    const weightedAprPct =
+      totalVal > 0
+        ? MOBILE_EARN_POSITIONS.reduce((sum, pos) => sum + pos.valueUsd * pos.aprPct, 0) / totalVal
+        : 0;
+    return { monthlyUsd, weightedAprPct };
+  }, []);
 
   const filteredCoins = useMemo(() => {
     const base =
@@ -110,11 +126,7 @@ export function MobileHomeView({
     });
   }, [coins, listTab, searchQuery, sortBy, watchlistIds]);
 
-  const formatRowPrice = (price: number) => {
-    if (price < 1) return `$${price.toFixed(5)}`;
-    if (price < 100) return `$${price.toFixed(2)}`;
-    return formatFiat(price, settings.currency);
-  };
+  const formatRowPrice = (price: number) => formatFiatPrice(price, settings.currency);
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-[#F3F6FC] dark:bg-[#060A17] text-slate-900 dark:text-white relative overflow-x-clip">
@@ -179,7 +191,7 @@ export function MobileHomeView({
               {formatFiat(change24hUsd, settings.currency, true)} ·{' '}
               {Math.abs(change24hPct).toFixed(1)}%
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-[#667391] mt-0.5">all time</span>
+            <span className="text-[11px] text-slate-500 dark:text-[#667391] mt-0.5">past 24h</span>
           </div>
         </div>
 
@@ -209,12 +221,20 @@ export function MobileHomeView({
             </div>
 
             <p className="mt-4 text-[17px] font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white truncate">
-              {formatFiat(walletsLiquidUsd, settings.currency)}
+              {formatFiat(totalPortfolioUsd, settings.currency)}
             </p>
-            <p className="mt-1 text-[11px] font-medium tabular-nums text-emerald-600 dark:text-[#28C780] truncate">
-              +$1,546.8 · 42.2%
+            <p
+              className={`mt-1 text-[11px] font-medium tabular-nums truncate ${
+                change24hPct >= 0
+                  ? 'text-emerald-600 dark:text-[#28C780]'
+                  : 'text-rose-600 dark:text-[#FF5B5B]'
+              }`}
+            >
+              {change24hUsd >= 0 ? '+' : ''}
+              {formatFiat(change24hUsd, settings.currency, true)} ·{' '}
+              {Math.abs(change24hPct).toFixed(1)}%
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-[#63708E] mt-0.5">for month</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#63708E] mt-0.5">past 24h</p>
           </button>
 
           {/* Earnings Card */}
@@ -241,9 +261,10 @@ export function MobileHomeView({
               {formatFiat(earningsTotalUsd, settings.currency)}
             </p>
             <p className="mt-1 text-[11px] font-medium tabular-nums text-emerald-600 dark:text-[#28C780] truncate">
-              +$1,534.6 · 14.6%
+              +{formatFiat(earnMetrics.monthlyUsd, settings.currency, true)} ·{' '}
+              {earnMetrics.weightedAprPct.toFixed(1)}% APR
             </p>
-            <p className="text-[11px] text-slate-500 dark:text-[#63708E] mt-0.5">for month</p>
+            <p className="text-[11px] text-slate-500 dark:text-[#63708E] mt-0.5">est. / mo · sim</p>
           </button>
         </div>
       </section>
@@ -300,7 +321,7 @@ export function MobileHomeView({
               if (searchOpen) setSearchQuery('');
             }}
             aria-label={searchOpen ? 'Close coin search' : 'Search coins'}
-            className="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-slate-600 dark:text-[#A3B0CE] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors focus-ring"
+            className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-slate-600 dark:text-[#A3B0CE] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors focus-ring"
           >
             {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-[18px] h-[18px]" />}
           </button>

@@ -124,7 +124,7 @@ export function DailyBriefsView() {
                     disabled={isSignedOut}
                     onClick={() => deleteBrief(brief.id)}
                     aria-label={`Delete brief ${brief.date}`}
-                    className="w-9 h-9 rounded-lg glass-btn flex items-center justify-center ink-secondary hover:text-[#EF4444] shrink-0 disabled:opacity-40 focus-ring"
+                    className="w-11 h-11 rounded-lg glass-btn flex items-center justify-center ink-secondary hover:text-red-700 dark:hover:text-[#EF4444] shrink-0 disabled:opacity-40 focus-ring"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -134,7 +134,7 @@ export function DailyBriefsView() {
               {/* Four Role-Lens Intelligence Pillars */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-semibold text-[#3B82F6]">
+                  <h3 className="text-xs font-semibold text-blue-700 dark:text-[#3B82F6]">
                     01. Macro & Liquidity
                   </h3>
                   <p className="text-sm ink-strong leading-relaxed whitespace-pre-line">
@@ -143,7 +143,7 @@ export function DailyBriefsView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-semibold text-[#10B981]">
+                  <h3 className="text-xs font-semibold text-emerald-700 dark:text-[#10B981]">
                     02. On-Chain & DeFi Health
                   </h3>
                   <p className="text-sm ink-strong leading-relaxed whitespace-pre-line">
@@ -152,7 +152,7 @@ export function DailyBriefsView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-semibold text-[#F59E0B]">
+                  <h3 className="text-xs font-semibold text-amber-700 dark:text-[#F59E0B]">
                     03. Stablecoins & RWA
                   </h3>
                   <p className="text-sm ink-strong leading-relaxed whitespace-pre-line">
@@ -161,7 +161,7 @@ export function DailyBriefsView() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="text-xs font-semibold text-[#8B5CF6]">
+                  <h3 className="text-xs font-semibold text-violet-700 dark:text-[#8B5CF6]">
                     04. Security & Custody
                   </h3>
                   <p className="text-sm ink-strong leading-relaxed whitespace-pre-line">
@@ -173,7 +173,7 @@ export function DailyBriefsView() {
               {/* Required Bear Case / Bias Check Callout */}
               <div className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/[0.05] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#EF4444]">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-red-700 dark:text-[#EF4444]">
                     <ShieldAlert className="w-4 h-4 shrink-0" />
                     <span>Bear Case / Cognitive Bias Check</span>
                   </div>
@@ -188,13 +188,13 @@ export function DailyBriefsView() {
 
                 {brief.bearCase.invalidationConditions.length > 0 && (
                   <div className="pt-2 border-t border-[#EF4444]/20 space-y-1">
-                    <p className="text-xs font-medium text-[#EF4444]">
+                    <p className="text-xs font-medium text-red-700 dark:text-[#EF4444]">
                       Thesis invalidation conditions
                     </p>
                     <ul className="space-y-1 text-xs ink-secondary">
                       {brief.bearCase.invalidationConditions.map((cond, idx) => (
                         <li key={idx} className="flex items-start gap-2">
-                          <span className="font-mono text-[#EF4444] shrink-0">{idx + 1}.</span>
+                          <span className="font-mono text-red-700 dark:text-[#EF4444] shrink-0">{idx + 1}.</span>
                           <span className="leading-relaxed">{cond}</span>
                         </li>
                       ))}

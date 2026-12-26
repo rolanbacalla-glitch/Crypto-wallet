@@ -2,8 +2,10 @@ import React from 'react';
 import { Lock, Moon, RotateCcw, Shield, Sun, Terminal } from 'lucide-react';
 import { useInvestorHub } from '../context/InvestorHubContext';
 import { useWallet } from '../context/WalletContext';
+import { formatFiat } from '../data/initialWalletData';
 import type { ThemeMode } from '../types/investorHub';
 import type { CurrencyCode, MevRelay, WalletMode } from '../types/wallet';
+import { ConfirmButton } from './ConfirmButton';
 import { SlidingSegmentedControl } from './SlidingSegmentedControl';
 
 export function SettingsView() {
@@ -144,7 +146,7 @@ export function SettingsView() {
               </p>
             </div>
             <span className="font-mono tabular-nums text-sm font-semibold text-emerald-600 dark:text-[#2DF5C6]">
-              ${settings.dailySpendLimitUsd.toLocaleString()}
+              {formatFiat(settings.dailySpendLimitUsd, settings.currency)}
             </span>
           </div>
           <input
@@ -154,13 +156,13 @@ export function SettingsView() {
             step={1000}
             value={settings.dailySpendLimitUsd}
             onChange={(e) => updateSettings({ dailySpendLimitUsd: Number(e.target.value) })}
-            aria-label="Daily outbound spend limit in USD"
+            aria-label={`Daily outbound spend limit in ${settings.currency}`}
             className="w-full accent-emerald-600 dark:accent-[#2DF5C6] cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[11px] ink-muted">
-            <span>$1,000</span>
-            <span>$25,000</span>
-            <span>$50,000</span>
+            <span>{formatFiat(1000, settings.currency)}</span>
+            <span>{formatFiat(25000, settings.currency)}</span>
+            <span>{formatFiat(50000, settings.currency)}</span>
           </div>
         </div>
 
@@ -235,14 +237,13 @@ export function SettingsView() {
             <Lock className="w-3.5 h-3.5" />
             <span>Lock vault</span>
           </button>
-          <button
-            type="button"
-            onClick={resetSandbox}
+          <ConfirmButton
+            label="Reset sandbox"
+            confirmLabel="Confirm reset"
+            onConfirm={resetSandbox}
+            icon={<RotateCcw className="w-3.5 h-3.5" />}
             className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium glass-btn hover:border-red-500/40 hover:text-red-600 dark:hover:text-[#FF8A8A] whitespace-nowrap focus-ring"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset sandbox</span>
-          </button>
+          />
         </div>
       </section>
     </div>

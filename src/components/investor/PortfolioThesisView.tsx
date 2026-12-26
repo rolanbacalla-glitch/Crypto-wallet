@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ChevronDown, ChevronUp, Edit3, RotateCcw, ShieldA
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { BUCKET_META, formatGbp } from '../../data/initialInvestorHubData';
 import type { BucketId, InvestorHolding } from '../../types/investorHub';
+import { ConfirmButton } from '../ConfirmButton';
 import { CryptoBrandIcon } from '../CryptoBrandIcon';
 
 const HOLDING_SLICE_COLORS: Record<string, string> = {
@@ -27,6 +28,7 @@ export function PortfolioThesisView() {
   const [chartMode, setChartMode] = useState<'bucket' | 'holding'>('bucket');
   const [hoveredSliceId, setHoveredSliceId] = useState<string | null>(null);
   const [expandedHoldingId, setExpandedHoldingId] = useState<string>('hold-btc');
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
 
   const dryPowderBucket = bucketSummaries.find((b) => b.bucketId === 'stablecoin_reserve');
   const isSignedOut = !state.account.signedIn;
@@ -74,9 +76,26 @@ export function PortfolioThesisView() {
 
   const handleAmountChange = (holding: InvestorHolding, rawVal: string) => {
     if (isSignedOut) return;
+    setAmountDrafts((prev) => ({ ...prev, [holding.id]: rawVal }));
+    if (rawVal.trim() === '') return;
     const numeric = Number(rawVal);
     if (!Number.isFinite(numeric)) return;
     updateHolding(holding.id, { gbpAmount: Math.max(0, Math.round(numeric)) });
+  };
+
+  const handleAmountBlur = (holding: InvestorHolding) => {
+    setAmountDrafts((prev) => {
+      const raw = prev[holding.id];
+      const next = { ...prev };
+      delete next[holding.id];
+      if (raw !== undefined && raw.trim() !== '') {
+        const numeric = Number(raw);
+        if (Number.isFinite(numeric)) {
+          updateHolding(holding.id, { gbpAmount: Math.max(0, Math.round(numeric)) });
+        }
+      }
+      return next;
+    });
   };
 
   return (
@@ -94,9 +113,9 @@ export function PortfolioThesisView() {
               }`}
             >
               {alert.severity === 'danger' ? (
-                <ShieldAlert className="w-4 h-4 text-[#EF4444] mt-0.5 shrink-0" />
+                <ShieldAlert className="w-4 h-4 text-red-700 dark:text-[#EF4444] mt-0.5 shrink-0" />
               ) : (
-                <AlertTriangle className="w-4 h-4 text-[#F59E0B] mt-0.5 shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-[#F59E0B] mt-0.5 shrink-0" />
               )}
               <div className="min-w-0">
                 <p className="text-xs font-semibold ink-primary">{alert.title}</p>
@@ -246,15 +265,17 @@ export function PortfolioThesisView() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={resetToBaseline}
+              <ConfirmButton
+                label="Reset £10k baseline"
+                confirmLabel="Confirm reset"
+                onConfirm={() => {
+                  setAmountDrafts({});
+                  resetToBaseline();
+                }}
                 disabled={isSignedOut}
-                className="px-3.5 py-2 rounded-xl text-xs font-medium glass-btn inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-45 focus-ring"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset £10k baseline</span>
-              </button>
+                icon={<RotateCcw className="w-3.5 h-3.5" />}
+                className="px-3.5 py-2 rounded-xl text-xs font-medium glass-btn inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-ring"
+              />
             </div>
 
             {/* Live Stacked Capital Bar */}
@@ -298,9 +319,9 @@ export function PortfolioThesisView() {
                       <p
                         className={`font-mono tabular-nums text-[11px] ${
                           isFlagged
-                            ? 'text-[#EF4444] font-medium'
+                            ? 'text-red-700 dark:text-[#EF4444] font-medium'
                             : Math.abs(b.driftPct) >= 5
-                              ? 'text-[#F59E0B]'
+                              ? 'text-amber-700 dark:text-[#F59E0B]'
                               : 'ink-muted'
                         }`}
                       >
@@ -380,8 +401,13 @@ export function PortfolioThesisView() {
                           min={0}
                           step={50}
                           disabled={isSignedOut}
-                          value={holding.gbpAmount}
+                          value={
+                            amountDrafts[holding.id] !== undefined
+                              ? amountDrafts[holding.id]
+                              : holding.gbpAmount
+                          }
                           onChange={(e) => handleAmountChange(holding, e.target.value)}
+                          onBlur={() => handleAmountBlur(holding)}
                           className="w-24 bg-transparent font-mono tabular-nums text-sm font-semibold ink-primary text-right focus:outline-none disabled:opacity-60"
                         />
                       </div>
@@ -480,7 +506,7 @@ export function PortfolioThesisView() {
                         <div className="space-y-1.5">
                           <label
                             htmlFor={`invalidation-${holding.id}`}
-                            className="block text-xs font-medium text-[#EF4444]"
+                            className="block text-xs font-medium text-red-700 dark:text-[#EF4444]"
                           >
                             Invalidation trigger (“What proves this thesis wrong?”)
                           </label>
@@ -499,7 +525,7 @@ export function PortfolioThesisView() {
 
                       <div className="md:col-span-12 flex items-center justify-between text-[11px] ink-muted pt-1 border-t border-hairline">
                         <span>Last edited {new Date(holding.updatedAt).toLocaleString()}</span>
-                        <span className="inline-flex items-center gap-1 text-[#10B981]">
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-[#10B981]">
                           <Check className="w-3 h-3" />
                           Saved to browser storage
                         </span>

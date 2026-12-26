@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowDownUp,
   ArrowUpRight,
@@ -27,7 +27,6 @@ import {
 import {
   APPLE_REDUCED_CROSSFADE,
   APPLE_SPRING_NAV_PUSH,
-  APPLE_SPRING_SNAPPY,
 } from '../motion/appleMotion';
 import type {
   ActionDrawerTab,
@@ -288,7 +287,6 @@ export function ActionDrawer() {
   };
 
   const navTransition = prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_NAV_PUSH;
-  const tabTransition = prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_SNAPPY;
 
   return (
     <SlideOverSheet

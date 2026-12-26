@@ -31,7 +31,7 @@ export function AuditLogView() {
     riskPositionSizing: 4,
     biasBearCheck: 4,
   });
-  const [humanSignOff, setHumanSignOff] = useState(true);
+  const [humanSignOff, setHumanSignOff] = useState(false);
   const [initialStatus, setInitialStatus] = useState<AuditEntryStatus>('Active');
 
   const isSignedOut = !state.account.signedIn;
@@ -71,9 +71,18 @@ export function AuditLogView() {
     );
   };
 
+  const isActiveBlocked =
+    initialStatus === 'Active' && (draftTotal < minBar || !humanSignOff);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSignedOut || !assetAction.trim() || !hypothesis.trim() || !invalidationCondition.trim()) {
+    if (
+      isSignedOut ||
+      isActiveBlocked ||
+      !assetAction.trim() ||
+      !hypothesis.trim() ||
+      !invalidationCondition.trim()
+    ) {
       return;
     }
 
@@ -91,6 +100,7 @@ export function AuditLogView() {
     setAssetAction('');
     setHypothesis('');
     setInvalidationCondition('');
+    setHumanSignOff(false);
     setComposerOpen(false);
   };
 
@@ -104,14 +114,14 @@ export function AuditLogView() {
         </div>
         <div className="surface-panel p-4 space-y-1">
           <p className="text-xs ink-secondary">Average rubric score</p>
-          <p className="font-mono tabular-nums text-2xl font-bold text-[#10B981]">
+          <p className="font-mono tabular-nums text-2xl font-bold text-emerald-700 dark:text-[#10B981]">
             {stats.avgScore.toFixed(1)}
             <span className="text-xs font-normal ink-muted"> / 20</span>
           </p>
         </div>
         <div className="surface-panel p-4 space-y-1">
           <p className="text-xs ink-secondary">Active theses</p>
-          <p className="font-mono tabular-nums text-2xl font-bold text-[#3B82F6]">
+          <p className="font-mono tabular-nums text-2xl font-bold text-blue-700 dark:text-[#3B82F6]">
             {stats.activeCount}
           </p>
         </div>
@@ -183,7 +193,9 @@ export function AuditLogView() {
             <div className="text-right font-mono tabular-nums">
               <span
                 className={`text-lg font-bold ${
-                  draftTotal >= minBar ? 'text-[#10B981]' : 'text-[#EF4444]'
+                  draftTotal >= minBar
+                    ? 'text-emerald-700 dark:text-[#10B981]'
+                    : 'text-red-700 dark:text-[#EF4444]'
                 }`}
               >
                 {draftTotal} / 20
@@ -255,7 +267,7 @@ export function AuditLogView() {
             </div>
 
             <div className="md:col-span-6 space-y-1.5">
-              <label htmlFor="audit-invalidation" className="block text-xs font-medium text-[#EF4444]">
+              <label htmlFor="audit-invalidation" className="block text-xs font-medium text-red-700 dark:text-[#EF4444]">
                 Invalidation condition (pre-committed exit)
               </label>
               <textarea
@@ -346,13 +358,18 @@ export function AuditLogView() {
 
               <button
                 type="submit"
-                disabled={isSignedOut}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold btn-primary-white whitespace-nowrap focus-ring"
+                disabled={isSignedOut || isActiveBlocked}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold btn-primary-white whitespace-nowrap disabled:opacity-45 focus-ring"
               >
                 Save decision audit
               </button>
             </div>
           </div>
+          {isActiveBlocked && (
+            <p className="text-xs text-amber-700 dark:text-[#F59E0B]">
+              To save as <span className="font-semibold">Active</span>, score at least {minBar}/20 and confirm human sign-off — or switch status to <span className="font-semibold">Reviewed</span>.
+            </p>
+          )}
         </form>
       )}
 
@@ -411,7 +428,7 @@ export function AuditLogView() {
                       </td>
                       <td className="py-4 px-3 min-w-[240px]">
                         <p className="text-xs ink-strong leading-relaxed">
-                          <span className="text-[#EF4444] font-medium">Invalidation: </span>
+                          <span className="text-red-700 dark:text-[#EF4444] font-medium">Invalidation: </span>
                           {entry.invalidationCondition}
                         </p>
                         <p className="text-[11px] ink-muted mt-1.5">
@@ -424,7 +441,9 @@ export function AuditLogView() {
                       <td className="py-4 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                         <p
                           className={`text-sm font-bold ${
-                            passes ? 'text-[#10B981]' : 'text-[#EF4444]'
+                            passes
+                              ? 'text-emerald-700 dark:text-[#10B981]'
+                              : 'text-red-700 dark:text-[#EF4444]'
                           }`}
                         >
                           {total} / 20
@@ -436,12 +455,12 @@ export function AuditLogView() {
                       </td>
                       <td className="py-4 px-3 text-center whitespace-nowrap">
                         {entry.humanSignOff ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#10B981]">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-[#10B981]">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Signed</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-[#F59E0B]">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-[#F59E0B]">
                             <ShieldAlert className="w-3.5 h-3.5" />
                             <span>Pending</span>
                           </span>
@@ -450,7 +469,7 @@ export function AuditLogView() {
                       <td className="py-4 pl-3 pr-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           {entry.status === 'Invalidated' && (
-                            <XCircle className="w-3.5 h-3.5 text-[#EF4444]" />
+                            <XCircle className="w-3.5 h-3.5 text-red-700 dark:text-[#EF4444]" />
                           )}
                           <select
                             aria-label={`Status for ${entry.assetAction}`}
@@ -461,10 +480,10 @@ export function AuditLogView() {
                             }
                             className={`h-8 px-2.5 rounded-lg bg-input-well text-xs font-medium focus:outline-none disabled:opacity-55 ${
                               entry.status === 'Active'
-                                ? 'text-[#3B82F6]'
+                                ? 'text-blue-700 dark:text-[#3B82F6]'
                                 : entry.status === 'Invalidated'
-                                  ? 'text-[#EF4444]'
-                                  : 'text-[#10B981]'
+                                  ? 'text-red-700 dark:text-[#EF4444]'
+                                  : 'text-emerald-700 dark:text-[#10B981]'
                             }`}
                           >
                             <option value="Active">Active</option>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
@@ -92,9 +92,47 @@ export function MobileWalletShell() {
   const prefersReducedMotion = useReducedMotion();
 
   const coins = useMemo(() => buildMobileCoins(assets), [assets]);
-  const [watchlistIds, setWatchlistIds] = useState<string[]>(() =>
-    coins.filter((c) => c.watchlisted).map((c) => c.id)
-  );
+  const [watchlistIds, setWatchlistIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('nest_mobile_watchlist_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return coins.filter((c) => c.watchlisted).map((c) => c.id);
+  });
+
+  const [alertCoinIds, setAlertCoinIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('nest_mobile_alerts_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed.filter((id): id is string => typeof id === 'string');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nest_mobile_watchlist_v1', JSON.stringify(watchlistIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [watchlistIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('nest_mobile_alerts_v1', JSON.stringify(alertCoinIds));
+    } catch {
+      // ignore storage errors
+    }
+  }, [alertCoinIds]);
 
   const [screen, setScreen] = useState<MobileScreen>('home');
   const [selectedCoinId, setSelectedCoinId] = useState<string | null>(null);
@@ -114,6 +152,12 @@ export function MobileWalletShell() {
 
   const handleToggleWatchlist = (coinId: string) => {
     setWatchlistIds((prev) =>
+      prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]
+    );
+  };
+
+  const handleToggleCoinAlert = (coinId: string) => {
+    setAlertCoinIds((prev) =>
       prev.includes(coinId) ? prev.filter((id) => id !== coinId) : [...prev, coinId]
     );
   };
@@ -155,6 +199,8 @@ export function MobileWalletShell() {
             coin={selectedCoin}
             isWatchlisted={watchlistIds.includes(selectedCoin.id)}
             onToggleWatchlist={handleToggleWatchlist}
+            isAlertEnabled={alertCoinIds.includes(selectedCoin.id)}
+            onToggleAlert={handleToggleCoinAlert}
             onBack={() => setSelectedCoinId(null)}
           />
         </motion.div>
@@ -436,7 +482,11 @@ export function MobileWalletShell() {
       {showFloatingNav && (
         <nav
           aria-label="Mobile primary navigation"
-          className="fixed bottom-0 inset-x-0 z-30 h-[66px] px-8 bg-white/95 dark:bg-[#0D162F]/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-[#1F2F58]/70 flex items-center justify-between shadow-[0_-8px_28px_rgba(3,7,20,0.08)] dark:shadow-[0_-12px_32px_rgba(2,5,15,0.7)]"
+          className={`fixed bottom-0 inset-x-0 z-30 h-[66px] px-8 border-t border-slate-200/90 dark:border-[#1F2F58]/70 flex items-center justify-between shadow-[0_-8px_28px_rgba(3,7,20,0.08)] dark:shadow-[0_-12px_32px_rgba(2,5,15,0.7)] ${
+            settings.reduceTransparency
+              ? 'bg-white dark:bg-[#0D162F]'
+              : 'bg-white/95 dark:bg-[#0D162F]/95 backdrop-blur-xl'
+          }`}
         >
           {/* Left: Home Icon */}
           <button

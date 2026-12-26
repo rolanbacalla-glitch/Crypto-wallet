@@ -14,7 +14,6 @@ import {
   Lock,
   LogIn,
   LogOut,
-  Menu,
   Moon,
   PieChart,
   Plus,
@@ -25,7 +24,6 @@ import {
   Sun,
   Terminal,
   Wallet,
-  X,
 } from 'lucide-react';
 import { ActionDrawer } from './components/ActionDrawer';
 import { ActivityView } from './components/ActivityView';
@@ -34,7 +32,6 @@ import { ApprovalsView } from './components/ApprovalsView';
 import { AssetsView } from './components/AssetsView';
 import { OverviewView } from './components/OverviewView';
 import { SettingsView } from './components/SettingsView';
-import { SlideOverSheet } from './components/SlideOverSheet';
 import { ToastStack } from './components/ToastStack';
 import { TransactionDetailSheet } from './components/TransactionDetailSheet';
 import { AddBriefSheet } from './components/investor/AddBriefSheet';
@@ -164,6 +161,9 @@ function VaultLockScreen() {
           <p className="text-sm ink-secondary">
             {settings.walletLabel} · <span className="font-mono">{shortenAddress(settings.walletAddress)}</span>
           </p>
+          <p className="text-xs ink-muted">
+            Demo privacy screen (local browser session — no hardware passkey required)
+          </p>
         </div>
         <button
           type="button"
@@ -171,7 +171,7 @@ function VaultLockScreen() {
           className="w-full py-3 px-4 rounded-xl btn-primary-white font-semibold text-sm inline-flex items-center justify-center gap-2 focus-ring"
         >
           <KeyRound className="w-4 h-4" />
-          <span>Unlock with Passkey</span>
+          <span>Unlock demo vault</span>
         </button>
       </div>
     </div>
@@ -210,7 +210,6 @@ function WorkspaceShell() {
   } = useInvestorHub();
 
   const prefersReducedMotion = useReducedMotion();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [copiedAddr, setCopiedAddr] = useState(false);
 
   const [vaultDirection, setVaultDirection] = useState<number>(1);
@@ -244,7 +243,6 @@ function WorkspaceShell() {
       setActiveTab(next);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    setMobileNavOpen(false);
   };
 
   const handleSelectInvestorTab = (next: InvestorTab) => {
@@ -256,13 +254,11 @@ function WorkspaceShell() {
       setInvestorTab(next);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
-    setMobileNavOpen(false);
   };
 
   const handleSwitchWorkspace = (next: WorkspaceMode) => {
     setWorkspace(next);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    setMobileNavOpen(false);
   };
 
   if (isLocked) {
@@ -293,7 +289,7 @@ function WorkspaceShell() {
     window.setTimeout(() => setCopiedAddr(false), 1800);
   };
 
-  const renderSidebarContent = (variant: 'desktop' | 'mobile') => (
+  const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Brand Wordmark */}
       <div className="h-14 md:h-16 px-5 border-b border-hairline flex items-center justify-between shrink-0">
@@ -324,14 +320,6 @@ function WorkspaceShell() {
           <span className="font-display text-base font-bold ink-primary whitespace-nowrap">
             Nest Wallet
           </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileNavOpen(false)}
-          aria-label="Close navigation"
-          className="lg:hidden w-9 h-9 rounded-lg row-hover flex items-center justify-center ink-secondary"
-        >
-          <X className="w-4 h-4" />
         </button>
       </div>
 
@@ -368,7 +356,7 @@ function WorkspaceShell() {
       </div>
 
       {/* Contextual Navigation */}
-      <LayoutGroup id={`sidebar-nav-${variant}-${workspace}`}>
+      <LayoutGroup id={`sidebar-nav-desktop-${workspace}`}>
         <nav aria-label="Primary navigation" className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
           {workspace === 'investor'
             ? (Object.keys(INVESTOR_NAV_META) as InvestorTab[]).map((tabKey) => {
@@ -386,7 +374,7 @@ function WorkspaceShell() {
                   >
                     {active && (
                       <motion.span
-                        layoutId={`sidebarNavThumb-${variant}-investor`}
+                        layoutId="sidebarNavThumb-desktop-investor"
                         transition={
                           prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_SNAPPY
                         }
@@ -424,7 +412,7 @@ function WorkspaceShell() {
                   >
                     {active && (
                       <motion.span
-                        layoutId={`sidebarNavThumb-${variant}-vault`}
+                        layoutId="sidebarNavThumb-desktop-vault"
                         transition={
                           prefersReducedMotion ? APPLE_REDUCED_CROSSFADE : APPLE_SPRING_SNAPPY
                         }
@@ -467,10 +455,7 @@ function WorkspaceShell() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setMandateDrawerOpen(true);
-                  setMobileNavOpen(false);
-                }}
+                onClick={() => setMandateDrawerOpen(true)}
                 title="Open Role Mandate Drawer"
                 aria-label="Open Role Mandate Drawer"
                 className="w-8 h-8 rounded-lg row-hover flex items-center justify-center ink-secondary hover:ink-primary transition-colors shrink-0 focus-ring"
@@ -541,7 +526,7 @@ function WorkspaceShell() {
       <div className="hidden lg:flex relative z-10 min-h-screen">
         {/* Desktop Sidebar */}
         <aside className="flex w-64 shrink-0 border-r border-hairline bg-rail backdrop-blur-xl sticky top-0 h-screen flex-col">
-          {renderSidebarContent('desktop')}
+          {renderSidebarContent()}
         </aside>
 
         {/* Main Content Shell */}
@@ -549,14 +534,6 @@ function WorkspaceShell() {
           {/* Clean 3-Zone Top Bar */}
           <header className="h-14 md:h-16 px-4 md:px-8 border-b border-hairline glass-chrome sticky top-0 z-30 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileNavOpen(true)}
-                aria-label="Open navigation and workspace switcher"
-                className="lg:hidden min-w-[40px] min-h-[40px] rounded-xl glass-btn flex items-center justify-center ink-strong shrink-0 focus-ring"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
               <div className="flex items-center gap-2 text-sm min-w-0 whitespace-nowrap">
                 <span className="ink-muted hidden sm:inline">Nest Wallet</span>
                 <span className="ink-muted hidden sm:inline" aria-hidden="true">
@@ -611,7 +588,7 @@ function WorkspaceShell() {
             {/* Google Account Profile Header (Investor Hub Scope: wallet.rolanbacalla.online) */}
             {workspace === 'investor' && (
               <section
-                aria-label="Authenticated Google account profile header"
+                aria-label="Local research profile header"
                 className="surface-panel px-4 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -622,8 +599,8 @@ function WorkspaceShell() {
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                       <span className="font-semibold ink-primary">
                         {hubState.account.signedIn
-                          ? hubState.account.name
-                          : 'Signed out (Read-only preview)'}
+                          ? `${hubState.account.name} (Local preview)`
+                          : 'Read-only preview (editing paused)'}
                       </span>
                       {hubState.account.signedIn && (
                         <>
@@ -637,7 +614,7 @@ function WorkspaceShell() {
                       <span className="font-mono text-[#3B82F6]">{hubState.account.domain}</span>
                     </div>
                     <p className="text-[11px] ink-muted mt-0.5">
-                      Read-only research boundary · No live signing or keys · Last updated{' '}
+                      Simulated local auth · No live signing or keys · Last updated{' '}
                       <span className="font-mono tabular-nums ink-secondary">
                         {new Date(hubState.lastUpdatedAt).toLocaleString()}
                       </span>
@@ -670,12 +647,12 @@ function WorkspaceShell() {
                     {hubState.account.signedIn ? (
                       <>
                         <LogOut className="w-3.5 h-3.5" />
-                        <span>Sign out</span>
+                        <span>Pause editing</span>
                       </>
                     ) : (
                       <>
                         <LogIn className="w-3.5 h-3.5 text-[#10B981]" />
-                        <span>Sign in with Google</span>
+                        <span>Resume preview</span>
                       </>
                     )}
                   </button>
@@ -732,16 +709,6 @@ function WorkspaceShell() {
           <AppFooter variant="desktop" />
         </div>
       </div>
-
-      {/* Mobile Slide-In Workspace & Navigation Sheet */}
-      <SlideOverSheet
-        open={mobileNavOpen}
-        onClose={() => setMobileNavOpen(false)}
-        ariaLabel="Navigation menu"
-        side="left"
-      >
-        {renderSidebarContent('mobile')}
-      </SlideOverSheet>
 
       {/* Investor Hub Drawers */}
       <AddBriefSheet />

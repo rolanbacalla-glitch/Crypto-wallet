@@ -1,77 +1,43 @@
-# Nest Wallet 🛡️
+# Nest Wallet
 
-**The intelligent safety layer for your assets.**
+A dual-theme multi-chain **Vault Simulator** and **Crypto Investor Hub** built for research, portfolio discipline, and pre-sign transaction risk walkthroughs.
 
-Nest Wallet is a modern, premium crypto wallet interface designed with security at its core. We simulate every transaction and decode protocol risks before you sign, providing you with a clear, readable breakdown of exactly what's happening with your assets.
-
-## Core Features
-
-- **Real-Time Transaction Simulations**: Visualise the impact of transactions on your wallet before they hit the blockchain.
-- **Protocol Risk Assessment**: Intelligent decoding of complex smart contract interactions to identify potential threats.
-- **Bento-Style Dashboard**: A clean, high-contrast UI with glassmorphism aesthetics for a premium look and feel.
-- **Multi-Asset Support**: Comprehensive portfolio tracking and asset management.
+> **Simulation Notice:** All wallet balances, transactions, token approvals, staking positions, charts, and account toggles run locally in browser `localStorage` for demonstration and research. No real private keys, live signing, or on-chain broadcasts are performed.
 
 ## Tech Stack
+- **Frontend:** React 18, TypeScript 5.6, Vite 5, Tailwind CSS 3, Framer Motion, Lucide React
+- **QR Generation:** `qrcode` (ISO/IEC 18004 scannable EIP-681 payment URIs)
+- **Backend Proxy:** Express 5 (`tsx server.ts`) with `@google/genai` server-side proxy at `POST /api/explain-risk`
+- **Tooling:** ESLint 9 flat config, strict TypeScript (`tsconfig.json` + `tsconfig.server.json`), Vitest, Docker (`oven/bun:1-alpine` + `node:22-alpine`)
 
-- **Core**: React 19, TypeScript
-- **Styling**: Tailwind CSS v4 (Frosted Glassmorphism Design System)
-- **Animations**: Framer Motion
-- **Icons**: Lucide React
-- **Build Tool**: Vite
+## Environment Variables
+Copy `.env.example` to `.env` and configure only what you need:
 
-## Getting Started
+| Variable | Required | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | Optional | Server-side API key powering `POST /api/explain-risk` (never exposed to browser) |
+| `GEMINI_MODEL` | Optional | Override default model alias (`gemini-4-hydrogen`) |
+| `EXPLAIN_RISK_RATE_LIMIT` | Optional | Per-IP requests per minute limit for `/api/explain-risk` (default `15`) |
+| `ALLOWED_ORIGINS` | Optional | Comma-separated extra origins allowed to call `/api/explain-risk` |
 
-### Prerequisites
+## Local Development
+```bash
+bun install
+bun run dev
+```
+Server listens on `http://localhost:3000`.
 
-- Node.js (Latest LTS version recommended)
-- npm or yarn
+## Scripts
+- `npm run dev` — Run Express + Vite dev server via `tsx server.ts`
+- `npm run build` — Type-check client (`tsconfig.json`) and server (`tsconfig.server.json`), then build production assets to `/dist`
+- `npm start` — Run production Express server via `tsx server.ts`
+- `npm run lint` — ESLint 9 flat config (`--max-warnings 0`)
+- `npm test` — Run unit tests via Vitest
 
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/USER_NAME/Crypto-wallet.git
-   cd Crypto-wallet
-   ```
-
-2. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-3. Create a `.env` file (see `.env.example` for required variables):
-
-   ```bash
-   touch .env
-   # Add your VITE_GEMINI_API_KEY
-   ```
-
-### Development
-
-Run the development server:
+## Docker / Coolify Deployment
+The `Dockerfile` uses frozen `bun.lock` dependency stages (`oven/bun:1-alpine`) and a non-root `node:22-alpine` runtime serving `/dist` and `/api/*` on port `3000`:
 
 ```bash
-npm run dev
+docker build -t nest-wallet .
+docker run -p 3000:3000 -e GEMINI_API_KEY=your_key_here nest-wallet
 ```
-
-### Build
-
-Build for production:
-
-```bash
-npm run build
-```
-
-## Security
-
-We prioritise your security:
-
-- **Zero Placeholder Data**: Real asset data and simulations.
-- **No Hidden Risks**: Every interaction is decoded and presented clearly.
-- **Sanitized Logic**: Built with modern security best practices in mind.
-
-## License
-
-MIT

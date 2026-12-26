@@ -21,6 +21,7 @@ import type {
 } from '../types/wallet';
 
 const STORAGE_KEY = 'nest_wallet_state_v2';
+const LOCK_STORAGE_KEY = 'nest_wallet_locked_v1';
 
 interface PersistedState {
   mode: WalletMode;
@@ -107,13 +108,27 @@ function loadInitialState(): PersistedState {
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [persisted, setPersisted] = useState<PersistedState>(loadInitialState);
   const [activeTab, setActiveTab] = useState<NavTab>('overview');
-  const [isLocked, setIsLocked] = useState(false);
+  const [isLocked, setIsLocked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LOCK_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [actionDrawer, setActionDrawer] = useState<ActionDrawerState>({
     open: false,
     tab: 'send',
   });
   const [inspectedTransaction, setInspectedTransaction] = useState<TransactionRecord | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCK_STORAGE_KEY, isLocked ? 'true' : 'false');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [isLocked]);
 
   useEffect(() => {
     try {

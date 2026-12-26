@@ -11,7 +11,13 @@ import {
 } from 'lucide-react';
 import { useInvestorHub } from '../../context/InvestorHubContext';
 import { useWallet } from '../../context/WalletContext';
-import { formatFiat, formatRelativeTime, formatTokenAmount, NETWORKS } from '../../data/initialWalletData';
+import {
+  formatFiat,
+  formatFiatPrice,
+  formatRelativeTime,
+  formatTokenAmount,
+  NETWORKS,
+} from '../../data/initialWalletData';
 import type { ChartTimeframe, MobileCoinItem } from '../../data/mobileMarketData';
 import { MobileCoinBadge } from './MobileCoinBadge';
 
@@ -19,6 +25,8 @@ interface MobileCoinDetailViewProps {
   coin: MobileCoinItem;
   isWatchlisted: boolean;
   onToggleWatchlist: (coinId: string) => void;
+  isAlertEnabled: boolean;
+  onToggleAlert: (coinId: string) => void;
   onBack: () => void;
 }
 
@@ -29,6 +37,8 @@ export function MobileCoinDetailView({
   coin,
   isWatchlisted,
   onToggleWatchlist,
+  isAlertEnabled,
+  onToggleAlert,
   onBack,
 }: MobileCoinDetailViewProps) {
   const { settings, transactions, openActionDrawer, openTransactionDetail, addToast } = useWallet();
@@ -37,7 +47,6 @@ export function MobileCoinDetailView({
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
   const [timeframe, setTimeframe] = useState<ChartTimeframe>('D');
   const [chartMode, setChartMode] = useState<'area' | 'candles'>('area');
-  const [alertEnabled, setAlertEnabled] = useState(false);
   const [statsExpanded, setStatsExpanded] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
@@ -59,12 +68,11 @@ export function MobileCoinDetailView({
 
   const coinTransactions = useMemo(() => {
     const sym = coin.symbol.toUpperCase();
-    const matches = transactions.filter(
+    return transactions.filter(
       (tx) =>
         tx.title.toUpperCase().includes(sym) ||
         tx.balanceDiffs.some((d) => d.symbol.toUpperCase().includes(sym))
     );
-    return matches.length > 0 ? matches : transactions.slice(0, 3);
   }, [coin.symbol, transactions]);
 
   const investorHolding = useMemo(() => {
@@ -133,23 +141,15 @@ export function MobileCoinDetailView({
     setScrubIndex(idx);
   };
 
-  const formatMainPrice = (val: number) => {
-    if (val < 1) return `$${val.toFixed(5)}`;
-    return `$${val.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  };
+  const formatMainPrice = (val: number) => formatFiatPrice(val, settings.currency);
 
   const handleToggleAlert = () => {
-    setAlertEnabled((prev) => {
-      const next = !prev;
-      addToast({
-        tone: 'info',
-        title: next ? `${coin.symbol} price alert enabled` : `${coin.symbol} price alert muted`,
-        detail: next ? `Tracking ±5% intraday move from ${formatMainPrice(coin.priceUsd)}` : undefined,
-      });
-      return next;
+    const next = !isAlertEnabled;
+    onToggleAlert(coin.id);
+    addToast({
+      tone: 'info',
+      title: next ? `${coin.symbol} price alert enabled` : `${coin.symbol} price alert muted`,
+      detail: next ? `Tracking ±5% intraday move from ${formatMainPrice(coin.priceUsd)}` : undefined,
     });
   };
 
@@ -195,8 +195,8 @@ export function MobileCoinDetailView({
               type="button"
               onClick={handleToggleAlert}
               aria-label="Toggle price alert"
-              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors focus-ring ${
-                alertEnabled
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors focus-ring ${
+                isAlertEnabled
                   ? 'text-[#1A6BFF]'
                   : 'text-slate-600 dark:text-[#98A6C7] hover:bg-slate-200/60 dark:hover:bg-white/[0.06]'
               }`}
@@ -343,7 +343,7 @@ export function MobileCoinDetailView({
                 onClick={() => setChartMode((m) => (m === 'area' ? 'candles' : 'area'))}
                 aria-label={chartMode === 'area' ? 'Switch to candlestick chart' : 'Switch to line chart'}
                 title={chartMode === 'area' ? 'Candlestick view' : 'Area line view'}
-                className="absolute top-6 left-4 z-10 w-8 h-8 rounded-lg bg-white/80 dark:bg-[#0E1730]/85 border border-slate-200 dark:border-[#23325C] flex items-center justify-center text-slate-700 dark:text-[#C4D0EA] focus-ring"
+                className="absolute top-6 left-4 z-10 w-11 h-11 rounded-xl bg-white/85 dark:bg-[#0E1730]/90 border border-slate-200 dark:border-[#23325C] flex items-center justify-center text-slate-700 dark:text-[#C4D0EA] focus-ring"
               >
                 <svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5">
                   <line x1="5.5" y1="2.5" x2="5.5" y2="15.5" />
@@ -530,7 +530,7 @@ export function MobileCoinDetailView({
                       setTimeframe(tf);
                       setScrubIndex(null);
                     }}
-                    className={`min-w-[40px] h-8 px-3 rounded-full text-xs font-medium transition-colors focus-ring ${
+                    className={`min-w-[44px] h-10 px-3 rounded-full text-xs font-medium transition-colors focus-ring ${
                       active
                         ? 'bg-slate-900 text-white dark:bg-[#222F54] dark:text-white'
                         : 'text-slate-500 dark:text-[#667391] hover:text-slate-900 dark:hover:text-white'
@@ -589,32 +589,43 @@ export function MobileCoinDetailView({
         {/* TRANSACTIONS TAB */}
         {activeTab === 'transactions' && (
           <div className="px-5 pt-4 divide-y divide-slate-200/80 dark:divide-white/[0.05]">
-            {coinTransactions.map((tx) => (
-              <button
-                key={tx.id}
-                type="button"
-                onClick={() => openTransactionDetail(tx)}
-                className="w-full py-3.5 flex items-center justify-between gap-3 text-left active:opacity-75 focus-ring"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                    {tx.title}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-[#667391] mt-0.5">
-                    {NETWORKS[tx.network].shortName} · {formatRelativeTime(tx.timestamp)}
-                  </p>
-                </div>
-                <span
-                  className={`text-xs font-medium shrink-0 ${
-                    tx.status === 'blocked'
-                      ? 'text-rose-600 dark:text-[#FF5B5B]'
-                      : 'text-emerald-600 dark:text-[#28C780]'
-                  }`}
+            {coinTransactions.length === 0 ? (
+              <div className="py-10 text-center space-y-1.5">
+                <p className="text-sm font-medium text-slate-700 dark:text-[#CBD5EC]">
+                  No {coin.symbol} activity yet
+                </p>
+                <p className="text-xs text-slate-500 dark:text-[#667391]">
+                  Simulated transfers and swaps involving {coin.symbol} will appear here.
+                </p>
+              </div>
+            ) : (
+              coinTransactions.map((tx) => (
+                <button
+                  key={tx.id}
+                  type="button"
+                  onClick={() => openTransactionDetail(tx)}
+                  className="w-full py-3.5 flex items-center justify-between gap-3 text-left active:opacity-75 focus-ring"
                 >
-                  {tx.status === 'blocked' ? 'Blocked' : 'Confirmed'}
-                </span>
-              </button>
-            ))}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
+                      {tx.title}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-[#667391] mt-0.5">
+                      {NETWORKS[tx.network].shortName} · {formatRelativeTime(tx.timestamp)}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs font-medium shrink-0 ${
+                      tx.status === 'blocked'
+                        ? 'text-rose-600 dark:text-[#FF5B5B]'
+                        : 'text-emerald-600 dark:text-[#28C780]'
+                    }`}
+                  >
+                    {tx.status === 'blocked' ? 'Blocked' : 'Confirmed'}
+                  </span>
+                </button>
+              ))
+            )}
           </div>
         )}
 
@@ -679,16 +690,16 @@ export function MobileCoinDetailView({
         </div>
       )}
 
-      {/* Bottom Sticky Available Balance + Electric Cobalt TRADE CTA */}
-      <footer className="fixed bottom-0 inset-x-0 z-30 px-5 pt-3 pb-5 bg-gradient-to-t from-[#F3F6FC] via-[#F3F6FC]/95 to-transparent dark:from-[#060A17] dark:via-[#060A17]/95 dark:to-transparent">
-        <div className="flex items-end justify-between gap-2 mb-3">
-          <div>
-            <p className="text-xs text-slate-500 dark:text-[#667391]">Available</p>
-            <p className="text-[15px] font-medium tabular-nums text-slate-900 dark:text-white mt-0.5">
+      {/* Bottom Sticky Available Balance + Electric Cobalt TRADE CTA (compact <=15% height) */}
+      <footer className="fixed bottom-0 inset-x-0 z-30 px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-[#F3F6FC] via-[#F3F6FC]/95 to-transparent dark:from-[#060A17] dark:via-[#060A17]/95 dark:to-transparent">
+        <div className="flex items-baseline justify-between gap-2 mb-2">
+          <div className="flex items-baseline gap-2 min-w-0">
+            <span className="text-xs text-slate-500 dark:text-[#667391]">Available</span>
+            <span className="text-sm font-medium tabular-nums text-slate-900 dark:text-white truncate">
               {formatTokenAmount(coin.balance, 6)} {coin.symbol}
-            </p>
+            </span>
           </div>
-          <p className="text-[15px] font-medium tabular-nums text-slate-900 dark:text-white">
+          <p className="text-sm font-medium tabular-nums text-slate-900 dark:text-white shrink-0">
             {formatFiat(availableFiatUsd, settings.currency)}
           </p>
         </div>
@@ -697,7 +708,7 @@ export function MobileCoinDetailView({
           <button
             type="button"
             onClick={() => handleOpenTrade('swap')}
-            className="flex-1 h-12 rounded-full bg-gradient-to-r from-[#1D6EFF] to-[#0D52E5] hover:from-[#2B78FF] hover:to-[#135CEB] text-white text-xs font-semibold tracking-[0.08em] uppercase flex items-center justify-center gap-2 shadow-[0_10px_26px_-6px_rgba(24,104,255,0.6)] active:scale-[0.98] transition-transform focus-ring"
+            className="flex-1 h-11 rounded-full bg-gradient-to-r from-[#1D6EFF] to-[#0D52E5] hover:from-[#2B78FF] hover:to-[#135CEB] text-white text-xs font-semibold tracking-[0.08em] uppercase flex items-center justify-center gap-2 shadow-[0_10px_26px_-6px_rgba(24,104,255,0.6)] active:scale-[0.98] transition-transform focus-ring"
           >
             <ArrowLeftRight className="w-4 h-4" />
             <span>Trade</span>
@@ -707,7 +718,7 @@ export function MobileCoinDetailView({
             type="button"
             onClick={() => setQuickMenuOpen((prev) => !prev)}
             aria-label="More trade actions"
-            className="w-12 h-12 rounded-full bg-white dark:bg-[#141E3C] border border-slate-200 dark:border-[#243461] flex items-center justify-center text-slate-700 dark:text-white shrink-0 active:scale-[0.96] transition-transform focus-ring"
+            className="w-11 h-11 rounded-full bg-white dark:bg-[#141E3C] border border-slate-200 dark:border-[#243461] flex items-center justify-center text-slate-700 dark:text-white shrink-0 active:scale-[0.96] transition-transform focus-ring"
           >
             <MoreHorizontal className="w-5 h-5" />
           </button>

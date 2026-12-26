@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 import { NETWORKS, SEND_PRESETS, shortenAddress } from '../data/initialWalletData';
 import type {
   EvmTraceStep,
@@ -44,6 +45,19 @@ function generateHexSuffix(seed: string, length: number): string {
 
 export function generateTxHash(seed: string): string {
   return `0x${generateHexSuffix(seed + Date.now().toString(), 64)}`;
+}
+
+/**
+ * Encodes a token amount into a 64-character big-endian ABI uint256 hex word.
+ */
+export function encodeUint256Hex(amount: number, decimals = 18): string {
+  const safe = Number.isFinite(amount) && amount > 0 ? amount : 0;
+  const scaleDecimals = Math.max(0, Math.min(18, Math.floor(decimals)));
+  const scaledStr = safe.toFixed(Math.min(6, scaleDecimals));
+  const [wholePart, fracPart = ''] = scaledStr.split('.');
+  const paddedFrac = fracPart.padEnd(scaleDecimals, '0').slice(0, scaleDecimals);
+  const rawUnits = BigInt(`${wholePart}${paddedFrac}`);
+  return rawUnits.toString(16).padStart(64, '0');
 }
 
 export function isValidRecipientInput(input: string): boolean {
@@ -97,8 +111,19 @@ export function simulateSendTransaction(params: {
   settings: VaultSettings;
   todaySpentUsd: number;
   nonce: number;
+  ethPriceUsd?: number;
 }): SimulationResult {
-  const { token, amount, recipientInput, gasSpeed, mevRelay, settings, todaySpentUsd, nonce } = params;
+  const {
+    token,
+    amount,
+    recipientInput,
+    gasSpeed,
+    mevRelay,
+    settings,
+    todaySpentUsd,
+    nonce,
+    ethPriceUsd: providedEthPrice,
+  } = params;
   const net = NETWORKS[token.network];
   const { address, label } = resolveRecipientAddress(recipientInput);
   const lowerAddr = address.toLowerCase();
@@ -109,7 +134,12 @@ export function simulateSendTransaction(params: {
   const baseFeeGwei = net.baseFeeGwei;
   const priorityFeeGwei = Number((net.priorityFeeGwei * GAS_SPEED_MULTIPLIER[gasSpeed]).toFixed(2));
   const totalGwei = baseFeeGwei + priorityFeeGwei;
-  const ethPriceUsd = 3240;
+  const ethPriceUsd =
+    providedEthPrice && providedEthPrice > 0
+      ? providedEthPrice
+      : token.symbol === 'ETH' && token.priceUsd > 0
+        ? token.priceUsd
+        : 3240;
   const gasCostUsd = Number((((gasUnits * totalGwei) / 1e9) * ethPriceUsd).toFixed(4));
 
   const checks: SimulationCheck[] = [];
@@ -121,18 +151,18 @@ export function simulateSendTransaction(params: {
     riskLevel = 'critical';
     checks.push({
       id: 'drainer-check',
-      title: 'Counterparty Threat Intelligence',
+      title: 'Counterparty Threat Simulation',
       status: 'fail',
-      guardianDetail: 'This destination is linked to confirmed wallet-draining exploits. Do not send funds here.',
-      sentinelDetail: `Address ${shortenAddress(address)} matches high-confidence exploit signature registry (Blockaid/ScamSniffer heuristics).`,
+      guardianDetail: 'This destination matches a flagged exploit address in Nest’s local simulation list. Do not send funds here.',
+      sentinelDetail: `Address ${shortenAddress(address)} matched local drainer deny-list (simulated threat check).`,
     });
   } else {
     checks.push({
       id: 'drainer-check',
-      title: 'Counterparty Threat Intelligence',
+      title: 'Counterparty Threat Simulation',
       status: 'pass',
-      guardianDetail: 'No exploit reports or phishing flags found for this address.',
-      sentinelDetail: `Zero hits across known drainer registries and OFAC/scam bytecode fingerprints.`,
+      guardianDetail: 'No exploit flags matched in Nest’s local check.',
+      sentinelDetail: `Zero hits against local simulated drainer list (connect an external intel API for live feeds).`,
     });
   }
 
@@ -200,10 +230,11 @@ export function simulateSendTransaction(params: {
     });
   }
 
+  const tokenDecimals = token.symbol === 'USDC' || token.symbol === 'USDT' ? 6 : token.symbol === 'WBTC' ? 8 : 18;
   const calldataMethod = isNative ? 'nativeTransfer()' : 'transfer(address,uint256)';
   const calldataHex = isNative
     ? '0x'
-    : `0xa9059cbb000000000000000000000000${lowerAddr.replace('0x', '')}${generateHexSuffix(String(amount), 64)}`;
+    : `0xa9059cbb000000000000000000000000${lowerAddr.replace('0x', '').padStart(40, '0')}${encodeUint256Hex(amount, tokenDecimals)}`;
 
   const traceSteps: EvmTraceStep[] = isNative
     ? [
@@ -302,6 +333,7 @@ export function simulateSwapTransaction(params: {
   maliciousContract?: boolean;
   settings: VaultSettings;
   nonce: number;
+  ethPriceUsd?: number;
 }): SimulationResult {
   const {
     fromToken,
@@ -315,6 +347,7 @@ export function simulateSwapTransaction(params: {
     maliciousContract,
     settings,
     nonce,
+    ethPriceUsd: providedEthPrice,
   } = params;
 
   const net = NETWORKS[fromToken.network];
@@ -331,7 +364,15 @@ export function simulateSwapTransaction(params: {
   const gasUnits = maliciousContract ? 188420 : 142650;
   const baseFeeGwei = net.baseFeeGwei;
   const priorityFeeGwei = Number((net.priorityFeeGwei * GAS_SPEED_MULTIPLIER[gasSpeed]).toFixed(2));
-  const gasCostUsd = Number((((gasUnits * (baseFeeGwei + priorityFeeGwei)) / 1e9) * 3240).toFixed(2));
+  const ethPriceUsd =
+    providedEthPrice && providedEthPrice > 0
+      ? providedEthPrice
+      : fromToken.symbol === 'ETH' && fromToken.priceUsd > 0
+        ? fromToken.priceUsd
+        : toToken.symbol === 'ETH' && toToken.priceUsd > 0
+          ? toToken.priceUsd
+          : 3240;
+  const gasCostUsd = Number((((gasUnits * (baseFeeGwei + priorityFeeGwei)) / 1e9) * ethPriceUsd).toFixed(2));
 
   const routerAddress = maliciousContract
     ? '0x0000dEaD8819a2B4C914F7311eC9a2887bA4991F'
@@ -348,9 +389,9 @@ export function simulateSwapTransaction(params: {
       title: 'Contract & Approval Simulation',
       status: 'fail',
       guardianDetail:
-        'Dangerous trap detected: this swap secretly asks for unlimited access to drain your entire USDC balance.',
+        'Dangerous trap detected: this simulated swap asks for unlimited access to drain your token balance.',
       sentinelDetail:
-        'Calldata invokes unverified proxy with Permit2 MAX_UINT256 allowance and outbound transferFrom() to attacker EOA.',
+        'Simulated calldata models an unverified proxy requesting MAX_UINT256 allowance and outbound transferFrom().',
     });
   } else {
     checks.push({
@@ -549,69 +590,26 @@ export function simulateSwapTransaction(params: {
 }
 
 /**
- * Generates a deterministic 25x25 QR-style vector matrix with authentic 7x7 finder corners,
- * timing tracks, and hash-seeded data modules for Receive address display.
+ * Generates a real, scannable ISO/IEC 18004 QR code boolean matrix (Reed-Solomon error correction)
+ * so external wallet apps can scan EIP-681 payment URIs and deposit addresses directly.
  */
 export function generateQrMatrix(payload: string): boolean[][] {
-  const size = 25;
-  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-  const reserved: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+  if (!payload) return [];
+  try {
+    const qr = QRCode.create(payload, { errorCorrectionLevel: 'M' });
+    const size = qr.modules.size;
+    const data = qr.modules.data;
+    const quiet = 2;
+    const total = size + quiet * 2;
+    const grid: boolean[][] = Array.from({ length: total }, () => Array(total).fill(false));
 
-  const placeFinder = (row0: number, col0: number) => {
-    for (let r = -1; r <= 7; r++) {
-      for (let c = -1; c <= 7; c++) {
-        const rr = row0 + r;
-        const cc = col0 + c;
-        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-        reserved[rr][cc] = true;
-        if (r === -1 || r === 7 || c === -1 || c === 7) {
-          grid[rr][cc] = false;
-        } else if (r === 0 || r === 6 || c === 0 || c === 6) {
-          grid[rr][cc] = true;
-        } else if (r >= 2 && r <= 4 && c >= 2 && c <= 4) {
-          grid[rr][cc] = true;
-        } else {
-          grid[rr][cc] = false;
-        }
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        grid[r + quiet][c + quiet] = Boolean(data[r * size + c]);
       }
     }
-  };
-
-  placeFinder(0, 0);
-  placeFinder(0, size - 7);
-  placeFinder(size - 7, 0);
-
-  // Alignment pattern near bottom-right
-  for (let r = 16; r <= 20; r++) {
-    for (let c = 16; c <= 20; c++) {
-      reserved[r][c] = true;
-      const dr = Math.abs(r - 18);
-      const dc = Math.abs(c - 18);
-      grid[r][c] = dr === 2 || dc === 2 || (dr === 0 && dc === 0);
-    }
+    return grid;
+  } catch {
+    return [];
   }
-
-  // Timing patterns
-  for (let i = 8; i < size - 8; i++) {
-    reserved[6][i] = true;
-    reserved[i][6] = true;
-    grid[6][i] = i % 2 === 0;
-    grid[i][6] = i % 2 === 0;
-  }
-
-  let seed = 0x811c9dc5;
-  for (let i = 0; i < payload.length; i++) {
-    seed ^= payload.charCodeAt(i);
-    seed = Math.imul(seed, 0x01000193) >>> 0;
-  }
-
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (reserved[r][c]) continue;
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      grid[r][c] = (seed >>> 24) % 100 < 52;
-    }
-  }
-
-  return grid;
 }
